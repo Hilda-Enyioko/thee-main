@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { AdapterRegistry } from '../adapters/adapter.registry';
-import type { PricingRule, QuoteResult } from '../adapters/provider-adapter';
+import type { PricingRule } from '../adapters/provider-adapter';
 import { actorOf, AuditService } from '../audit/audit.service';
 import type { ProviderPrincipal } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/prisma-errors';
@@ -16,6 +16,7 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProvidersService } from '../providers/providers.service';
+import { PlanViewDto, ProductViewDto, QuoteResponseDto } from './dto/product-view.dto';
 import {
   CreatePlanDto,
   CreateProductDto,
@@ -44,12 +45,12 @@ const SUMMARY_SELECT = {
   id: true, providerId: true, type: true, code: true, name: true, status: true, defaultCommissionBps: true,
 } as const;
 
-const toPlanView = (pl: ProductPlan) => ({
+const toPlanView = (pl: ProductPlan): PlanViewDto => ({
   id: pl.id, name: pl.name, coverAmount: pl.coverAmount.toFixed(2), pricingRule: pl.pricingRule,
   installmentsOk: pl.installmentsOk, active: pl.active, createdAt: pl.createdAt,
 });
 
-const toProductView = (p: ProductWithPlans) => ({
+const toProductView = (p: ProductWithPlans): ProductViewDto => ({
   id: p.id, type: p.type, code: p.code, name: p.name, status: p.status, terms: p.terms,
   defaultCommissionBps: p.defaultCommissionBps, plans: p.plans.map(toPlanView), createdAt: p.createdAt,
 });
@@ -86,7 +87,7 @@ export class ProductsService {
     }
   }
 
-  async create(p: ProviderPrincipal, dto: CreateProductDto) {
+  async create(p: ProviderPrincipal, dto: CreateProductDto): Promise<ProductViewDto> {
     this.assertApproved(p);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -110,14 +111,14 @@ export class ProductsService {
     }
   }
 
-  async list(p: ProviderPrincipal) {
+  async list(p: ProviderPrincipal): Promise<ProductViewDto[]> {
     const rows = await this.prisma.product.findMany({
       where: { providerId: p.orgId }, orderBy: { createdAt: 'desc' }, include: WITH_PLANS,
     });
     return rows.map(toProductView);
   }
 
-  async get(p: ProviderPrincipal, id: string) {
+  async get(p: ProviderPrincipal, id: string): Promise<ProductViewDto> {
     const row = await this.prisma.product.findFirst({
       where: { id, providerId: p.orgId }, include: WITH_PLANS,
     });
@@ -125,7 +126,7 @@ export class ProductsService {
     return toProductView(row);
   }
 
-  async update(p: ProviderPrincipal, id: string, dto: UpdateProductDto) {
+  async update(p: ProviderPrincipal, id: string, dto: UpdateProductDto): Promise<ProductViewDto> {
     this.assertApproved(p);
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.product.findFirst({ where: { id, providerId: p.orgId }, include: WITH_PLANS });
@@ -162,7 +163,7 @@ export class ProductsService {
     });
   }
 
-  async createPlan(p: ProviderPrincipal, productId: string, dto: CreatePlanDto) {
+  async createPlan(p: ProviderPrincipal, productId: string, dto: CreatePlanDto): Promise<PlanViewDto> {
     this.assertApproved(p);
     const cover = new D(dto.coverAmount);
     if (cover.lte(0)) throw new BadRequestException('coverAmount must be greater than zero');
@@ -187,7 +188,7 @@ export class ProductsService {
     });
   }
 
-  async setPlanActive(p: ProviderPrincipal, productId: string, planId: string, dto: SetPlanActiveDto) {
+  async setPlanActive(p: ProviderPrincipal, productId: string, planId: string, dto: SetPlanActiveDto): Promise<PlanViewDto> {
     this.assertApproved(p);
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.findFirst({
@@ -207,14 +208,14 @@ export class ProductsService {
     });
   }
 
-  quote(p: ProviderPrincipal, productId: string, planId: string, dto: QuoteDto) {
+  quote(p: ProviderPrincipal, productId: string, planId: string, dto: QuoteDto): Promise<QuoteResponseDto> {
     return this.runQuote(p.orgId, productId, planId, dto.risk);
   }
 
   // The Phase 2 distributor quote endpoint calls this after it checks an approved access grant.
   async runQuote(
     providerId: string, productId: string, planId: string, rawRisk: unknown,
-  ): Promise<QuoteResult & { productId: string; planId: string; adapterKey: string }> {
+  ): Promise<QuoteResponseDto> {
     const product = await this.prisma.product.findFirst({
       where: { id: productId, providerId },
       include: { plans: { where: { id: planId } } },

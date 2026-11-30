@@ -10,14 +10,15 @@ import { PasswordService } from '../auth/password.service';
 import { isUniqueViolation } from '../common/prisma-errors';
 import type { StaffUser } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { UploadsService } from '../uploads/uploads.service';
+import { SignedUrlDto, StaffViewDto } from './dto/staff-view.dto';
 import {
   CreateStaffDto,
   DocumentUrlQueryDto,
   SetStaffStatusDto,
 } from './dto/staff.dto';
-import { UploadsService } from '../uploads/uploads.service';
 
-const toView = (s: StaffUser) => ({
+const toView = (s: StaffUser): StaffViewDto => ({
   id: s.id, email: s.email, fullName: s.fullName, role: s.role, status: s.status, createdAt: s.createdAt,
 });
 
@@ -30,7 +31,7 @@ export class StaffService {
     private readonly uploads: UploadsService,
   ) {}
 
-  async create(actor: StaffPrincipal, dto: CreateStaffDto) {
+  async create(actor: StaffPrincipal, dto: CreateStaffDto): Promise<StaffViewDto> {
     const passwordHash = await this.passwords.hash(dto.password);
     try {
       const staff = await this.prisma.$transaction(async (tx) => {
@@ -50,12 +51,12 @@ export class StaffService {
     }
   }
 
-  async list() {
+  async list(): Promise<StaffViewDto[]> {
     const rows = await this.prisma.staffUser.findMany({ orderBy: { createdAt: 'asc' } });
     return rows.map(toView);
   }
 
-  async setStatus(actor: StaffPrincipal, id: string, dto: SetStaffStatusDto) {
+  async setStatus(actor: StaffPrincipal, id: string, dto: SetStaffStatusDto): Promise<StaffViewDto> {
     if (id === actor.id) throw new BadRequestException('You cannot change your own status');
     const updated = await this.prisma.$transaction(async (tx) => {
       const before = await tx.staffUser.findUnique({ where: { id } });
@@ -73,7 +74,7 @@ export class StaffService {
     return toView(updated);
   }
 
-  async kycDocumentUrl(actor: StaffPrincipal, q: DocumentUrlQueryDto) {
+  async kycDocumentUrl(actor: StaffPrincipal, q: DocumentUrlQueryDto): Promise<SignedUrlDto> {
     const link = this.uploads.signedDownloadUrl(q.publicId, q.format);
     await this.prisma.$transaction((tx) =>
       this.audit.record(tx, {

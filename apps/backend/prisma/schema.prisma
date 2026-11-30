@@ -13,6 +13,7 @@ enum UserStatus {
   ACTIVE
   DEACTIVATED
   SUSPENDED
+  INVITED
 }
 
 enum StaffRole {
@@ -77,6 +78,33 @@ enum ActorType {
   CUSTOMER
 }
 
+enum TokenPurpose {
+  INVITE
+  PASSWORD_RESET
+}
+
+enum AuthTokenKind {
+  STAFF
+  PROVIDER
+  DISTRIBUTOR
+}
+
+
+// ───────────── Auth Token ─────────────
+model AuthToken {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  kind      AuthTokenKind
+  userId    String        @map("user_id") @db.Uuid
+  purpose   TokenPurpose
+  tokenHash String        @unique @map("token_hash") // sha256 of the emailed token
+  expiresAt DateTime      @map("expires_at")
+  usedAt    DateTime?     @map("used_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([kind, userId, purpose])
+  @@map("auth_tokens")
+}
+
 // ───────────── Staff (TheeInsurance) ─────────────
 
 model StaffUser {
@@ -129,7 +157,7 @@ model ProviderUser {
   id           String      @id @default(uuid(7)) @db.Uuid
   providerId   String      @map("provider_id") @db.Uuid
   email        String      @unique
-  passwordHash String      @map("password_hash")
+  passwordHash String?     @map("password_hash")
   fullName     String      @map("full_name")
   role         OrgUserRole @default(MEMBER)
   status       UserStatus  @default(ACTIVE)
@@ -194,7 +222,7 @@ model DistributorUser {
   id            String      @id @default(uuid(7)) @db.Uuid
   distributorId String      @map("distributor_id") @db.Uuid
   email         String      @unique
-  passwordHash  String      @map("password_hash")
+  passwordHash  String?     @map("password_hash")
   fullName      String      @map("full_name")
   role          OrgUserRole @default(MEMBER)
   status        UserStatus  @default(ACTIVE)

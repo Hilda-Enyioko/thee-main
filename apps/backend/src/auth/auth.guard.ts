@@ -19,10 +19,15 @@ export class AuthGuard implements CanActivate {
     const principal = await this.auth.authenticate(token);
     req.principal = principal;
 
-    // Deny by default: a route with neither @Public nor @Access is a bug.
-    const rule = this.reflector.getAllAndOverride<AccessRule | undefined>(ACCESS_RULE, targets);
+    const rule = this.reflector.getAllAndOverride<
+      AccessRule |
+      undefined
+    >(ACCESS_RULE, targets);
     if (!rule) throw new ForbiddenException();
-    if (rule.kind !== principal.kind) throw new ForbiddenException();
+
+    const kinds = typeof rule.kind === 'string' ? [rule.kind] : rule.kind;
+    if (!kinds.includes(principal.kind)) throw new ForbiddenException();
+
     if (rule.roles && !rule.roles.includes(principal.role)) throw new ForbiddenException();
     return true;
   }

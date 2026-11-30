@@ -5,11 +5,18 @@ import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { PasswordService } from './password.service';
+import { CredentialsService } from './credentials.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [JwtModule.register({})],
+  imports: [NotificationsModule, JwtModule.register({})],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, { provide: APP_GUARD, useClass: AuthGuard }],
-  exports: [PasswordService],
+  providers: [
+    AuthService,
+    PasswordService,
+    CredentialsService,
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
+  exports: [PasswordService, CredentialsService],
 })
 export class AuthModule {}

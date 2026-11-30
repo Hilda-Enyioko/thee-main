@@ -2,11 +2,13 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { actorOf, AuditService } from '../audit/audit.service';
 import type { DistributorPrincipal, ProviderPrincipal, StaffPrincipal } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/prisma-errors';
+import type { Page } from '../common/swagger/api-error';
 import { DistributorsService } from '../distributors/distributors.service';
 import type { DistributorAccessGrant, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductsService } from '../products/products.service';
 import { ProvidersService } from '../providers/providers.service';
+import { CatalogueItemDto, GrantViewDto } from './dto/access-view.dto';
 import { GrantListQueryDto, RequestAccessDto, ReviewGrantDto, RevokeGrantDto, StaffGrantListQueryDto } from './dto/access.dto';
 
 type Tx = Prisma.TransactionClient;
@@ -24,7 +26,7 @@ export class AccessService {
 
   // ── distributor side ──
 
-  async catalogue(d: DistributorPrincipal) {
+  async catalogue(d: DistributorPrincipal): Promise<CatalogueItemDto[]> {
     const [products, grants] = await Promise.all([
       this.products.listCatalogue(),
       this.prisma.distributorAccessGrant.findMany({
@@ -35,7 +37,7 @@ export class AccessService {
     return products.map((p) => ({ ...p, accessStatus: status.get(p.id) ?? null }));
   }
 
-  async requestAccess(d: DistributorPrincipal, dto: RequestAccessDto) {
+  async requestAccess(d: DistributorPrincipal, dto: RequestAccessDto): Promise<GrantViewDto> {
     if (d.orgStatus !== 'APPROVED') {
       throw new ForbiddenException('Your organisation must pass KYC before requesting access');
     }
@@ -71,17 +73,17 @@ export class AccessService {
     }
   }
 
-  async listForDistributor(d: DistributorPrincipal, q: GrantListQueryDto) {
+  async listForDistributor(d: DistributorPrincipal, q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
     return this.page({ distributorId: d.orgId, ...(q.status && { status: q.status }) }, q, { providers: true });
   }
 
   // ── provider side ──
 
-  async listForProvider(p: ProviderPrincipal, q: GrantListQueryDto) {
+  async listForProvider(p: ProviderPrincipal, q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
     return this.page({ providerId: p.orgId, ...(q.status && { status: q.status }) }, q, { distributors: true });
   }
 
-  async review(p: ProviderPrincipal, id: string, dto: ReviewGrantDto) {
+  async review(p: ProviderPrincipal, id: string, dto: ReviewGrantDto): Promise<GrantViewDto> {
     if (dto.decision === 'REJECTED' && !dto.note?.trim()) {
       throw new BadRequestException('A note is required when rejecting');
     }
@@ -120,7 +122,7 @@ export class AccessService {
   }
 
   // Provider (own grants only) or staff (any grant).
-  async revoke(actor: ProviderPrincipal | StaffPrincipal, id: string, dto: RevokeGrantDto) {
+  async revoke(actor: ProviderPrincipal | StaffPrincipal, id: string, dto: RevokeGrantDto): Promise<GrantViewDto> {
     const scope = actor.kind === 'provider' ? { providerId: actor.orgId } : {};
     const updated = await this.prisma.$transaction(async (tx) => {
       const moved = await tx.distributorAccessGrant.updateMany({
@@ -139,7 +141,7 @@ export class AccessService {
 
   // ── staff oversight ──
 
-  async listForStaff(q: StaffGrantListQueryDto) {
+  async listForStaff(q: StaffGrantListQueryDto): Promise<Page<GrantViewDto>> {
     return this.page(
       {
         ...(q.status && { status: q.status }),
@@ -163,7 +165,7 @@ export class AccessService {
     where: Prisma.DistributorAccessGrantWhereInput,
     q: { page: number; limit: number },
     include: { providers?: boolean; distributors?: boolean },
-  ) {
+  ): Promise<Page<GrantViewDto>> {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.distributorAccessGrant.findMany({
         where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit,
@@ -176,7 +178,7 @@ export class AccessService {
   private async hydrate(
     grants: DistributorAccessGrant[],
     include: { providers?: boolean; distributors?: boolean },
-  ) {
+  ): Promise<GrantViewDto[]> {
     const products = await this.products.summaries(unique(grants.map((g) => g.productId)));
     const providers = include.providers
       ? await this.providers.getSummaries(unique(grants.map((g) => g.providerId))) : null;

@@ -19,6 +19,13 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1),
   CLOUDINARY_API_KEY: z.string().min(1),
   CLOUDINARY_API_SECRET: z.string().min(1),
+  HEALTH_CHECK_SECRET: z.string().min(16),
+  APP_URL: z.url().default('http://localhost:5173'),
+  MAIL_FROM: z.string().min(3).default('TheeInsurance <no-reply@example.com>'),
+  RESEND_API_KEY: z.string().min(1).optional(),
+}).refine((e) => e.NODE_ENV !== 'production' || !!e.RESEND_API_KEY, {
+  message: 'required in production',
+  path: ['RESEND_API_KEY'],
 });
 
 export type Env = z.infer<typeof envSchema>;

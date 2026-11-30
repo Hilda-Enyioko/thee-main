@@ -4,3 +4,5 @@ allowBuilds:
   '@scarf/scarf': true
   msgpackr-extract: true
   prisma: true
+patchedDependencies:
+  bullmq@6.7.10: patches/bullmq@6.7.10.patch

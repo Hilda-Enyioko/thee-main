@@ -9,8 +9,9 @@ import type { PartnerStatus, Prisma, Provider } from '../generated/prisma/client
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { SignUploadDto } from '../uploads/dto/sign-upload.dto';
+import { KycSubmittedDto, ProviderMeDto, ProviderViewDto } from './dto/provider-view.dto';
 
-export const toProviderView = (p: Provider) => ({
+export const toProviderView = (p: Provider): ProviderViewDto => ({
   id: p.id,
   legalName: p.legalName,
   tradingName: p.tradingName,
@@ -38,7 +39,7 @@ export class ProvidersService {
     private readonly uploads: UploadsService,
   ) {}
 
-  async onboard(dto: OnboardOrgDto) {
+  async onboard(dto: OnboardOrgDto): Promise<ProviderViewDto> {
     const passwordHash = await this.passwords.hash(dto.admin.password);
     try {
       const provider = await this.prisma.$transaction(async (tx) => {
@@ -69,7 +70,7 @@ export class ProvidersService {
     }
   }
 
-  async me(p: ProviderPrincipal) {
+  async me(p: ProviderPrincipal): Promise<ProviderMeDto> {
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: p.orgId },
       include: { kyc: { orderBy: { createdAt: 'desc' }, take: 1 } },
@@ -82,13 +83,13 @@ export class ProvidersService {
   }
 
   async signUpload(p: ProviderPrincipal, dto: SignUploadDto) {
-      if (p.orgStatus !== 'PENDING_KYC' && p.orgStatus !== 'REJECTED') {
-        throw new ConflictException('Document uploads are only open before KYC approval');
-      }
-      return this.uploads.signKycUpload('provider', p.orgId, dto.kind);
+    if (p.orgStatus !== 'PENDING_KYC' && p.orgStatus !== 'REJECTED') {
+      throw new ConflictException('Document uploads are only open before KYC approval');
+    }
+    return this.uploads.signKycUpload('provider', p.orgId, dto.kind);
   }
 
-  async submitKyc(p: ProviderPrincipal, dto: SubmitKycDto) {
+  async submitKyc(p: ProviderPrincipal, dto: SubmitKycDto): Promise<KycSubmittedDto> {
     const documents = await this.uploads.verifyKycDocuments(
       'provider',
       p.orgId,
@@ -116,7 +117,7 @@ export class ProvidersService {
     return { status: 'UNDER_REVIEW' as const };
   }
 
-  async updateProfile(p: ProviderPrincipal, dto: UpdateProfileDto) {
+  async updateProfile(p: ProviderPrincipal, dto: UpdateProfileDto): Promise<ProviderViewDto> {
     if (p.orgStatus !== 'APPROVED') {
       throw new ForbiddenException('The profile can be updated once KYC is approved');
     }
@@ -167,7 +168,7 @@ export class ProvidersService {
     };
   }
 
-  async reviewKyc(staff: StaffPrincipal, providerId: string, dto: ReviewKycDto) {
+  async reviewKyc(staff: StaffPrincipal, providerId: string, dto: ReviewKycDto): Promise<ProviderViewDto> {
     if (dto.decision === 'REJECTED' && !dto.note?.trim()) {
       throw new BadRequestException('A note is required when rejecting');
     }

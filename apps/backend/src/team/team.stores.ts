@@ -6,7 +6,13 @@ type Tx = Prisma.TransactionClient;
 export type TeamMember = {
   id: string; email: string; fullName: string; role: OrgUserRole; status: UserStatus; createdAt: Date;
 };
-export type NewMember = { email: string; fullName: string; passwordHash: string; role: OrgUserRole };
+
+export type NewMember = {
+  email: string;
+  fullName: string;
+  role: OrgUserRole;
+  status: UserStatus;
+};
 
 export interface TeamStore {
   list(orgId: string): Promise<TeamMember[]>;

@@ -6,11 +6,12 @@ import {
 } from '@nestjs/common';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
-import { ApiHeader, ApiOkResponse } from '@nestjs/swagger';
+import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { HealthGuard } from './health.guard';
 import { Public } from '../auth/auth.decorators';
 
+@ApiTags('Health')
 @Controller('health')
 @Public()
 export class HealthController {

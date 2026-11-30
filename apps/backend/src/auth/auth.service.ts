@@ -1,15 +1,18 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Env } from '../config/env';
 import type { UserStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Principal, PrincipalKind, TokenPair, TokenPayload } from './auth.types';
+import { MeDto } from './auth.dto';
 import { PasswordService } from './password.service';
 
 interface Account {
   principal: Principal;
-  passwordHash: string;
+  email: string;
+  fullName: string;
+  passwordHash: string | null;
   status: UserStatus;
   tokenVersion: number;
 }
@@ -43,6 +46,34 @@ export class AuthService {
     return (await this.load(payload)).principal;
   }
 
+  async me(p: Principal): Promise<MeDto> {
+    const a = await this.lookup(p.kind, { id: p.id });
+    if (!a) throw new UnauthorizedException();
+    const pr = a.principal;
+    return {
+      kind: pr.kind,
+      id: pr.id,
+      role: pr.role,
+      name: a.fullName,
+      email: a.email,
+      org: pr.kind === 'staff' ? null : { id: pr.orgId, status: pr.orgStatus },
+    };
+  }
+
+  async reissue(kind: PrincipalKind, id: string): Promise<TokenPair> {
+    const a = await this.lookup(kind, { id });
+    if (!a) throw new UnauthorizedException();
+    this.assertUsable(a);
+    return this.issue(a);
+  }
+
+  async assertPassword(p: Principal, password: string): Promise<void> {
+    const a = await this.lookup(p.kind, { id: p.id });
+    if (!a || !(await this.passwords.verify(password, a.passwordHash))) {
+      throw new BadRequestException('Current password is incorrect'); // 400, not 401, so clients don't try to refresh
+    }
+  }
+
   private async load(payload: TokenPayload): Promise<Account> {
     const account = await this.lookup(payload.kind, { id: payload.sub });
     if (!account || account.tokenVersion !== payload.tv) throw new UnauthorizedException();
@@ -51,6 +82,7 @@ export class AuthService {
   }
 
   private assertUsable(a: Account): void {
+    if (a.status === 'INVITED') throw new ForbiddenException('Accept your invitation to activate this account');
     if (a.status !== 'ACTIVE') throw new ForbiddenException('Account is deactivated or suspended');
     const p = a.principal;
     if (p.kind !== 'staff' && p.orgStatus === 'SUSPENDED') {
@@ -102,6 +134,8 @@ export class AuthService {
       return (
         u && {
           principal: { kind, id: u.id, role: u.role },
+          email: u.email,
+          fullName: u.fullName,
           passwordHash: u.passwordHash,
           status: u.status,
           tokenVersion: u.tokenVersion,
@@ -116,6 +150,8 @@ export class AuthService {
       return (
         u && {
           principal: { kind, id: u.id, role: u.role, orgId: u.providerId, orgStatus: u.provider.status },
+          email: u.email,
+          fullName: u.fullName,
           passwordHash: u.passwordHash,
           status: u.status,
           tokenVersion: u.tokenVersion,
@@ -129,6 +165,8 @@ export class AuthService {
     return (
       u && {
         principal: { kind, id: u.id, role: u.role, orgId: u.distributorId, orgStatus: u.distributor.status },
+        email: u.email,
+        fullName: u.fullName,
         passwordHash: u.passwordHash,
         status: u.status,
         tokenVersion: u.tokenVersion,
