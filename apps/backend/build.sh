@@ -3,7 +3,8 @@
 set -e
 
 echo "Installing dependencies..."
-pnpm install --frozen-lockfile  && pnpm prisma:generate && pnpm prisma:deploy
+corepack enable || true
+pnpm install --frozen-lockfile --prod=false && pnpm prisma:generate && pnpm prisma:deploy
 
 echo "Building NestJS application..."
 pnpm run build
