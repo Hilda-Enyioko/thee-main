@@ -1,4 +1,4 @@
-import { Global, Injectable, Module } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Principal } from '../auth/auth.types';
 import type { ActorType, Prisma } from '../generated/prisma/client';
 
@@ -31,7 +31,3 @@ export class AuditService {
     await tx.auditLog.create({ data: e });
   }
 }
-
-@Global()
-@Module({ providers: [AuditService], exports: [AuditService] })
-export class AuditModule {}

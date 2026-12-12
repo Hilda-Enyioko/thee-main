@@ -14,6 +14,7 @@ import { TeamModule } from './team/team.module';
 import { AccessModule } from './access/access.module';
 import { ProductsModule } from './products/products.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
+import { CustomersModule } from './customers/customers.module';
 
 @Module({
   imports: [
@@ -33,7 +34,8 @@ import { ApiKeysModule } from './api-keys/api-keys.module';
     ProductsModule,
     AccessModule,
     TeamModule,
-    ApiKeysModule
+    ApiKeysModule,
+    CustomersModule
   ],
 })
 export class AppModule {}

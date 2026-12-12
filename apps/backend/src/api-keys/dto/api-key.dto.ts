@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEnum } from 'class-validator';
 import { KeyMode } from '../../generated/prisma/enums';
 
 export class CreateApiKeyDto {
@@ -19,8 +19,4 @@ export class ApiKeyViewDto {
 export class CreatedApiKeyDto extends ApiKeyViewDto {
   /** Shown once.*/
   key!: string;
-}
-
-export class ApiKeyIdDto {
-  @IsString() @MinLength(36) @MaxLength(36) id!: string;
 }
