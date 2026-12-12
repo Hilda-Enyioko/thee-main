@@ -1,5 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Prisma, ProductStatus, ProductType } from '../../generated/prisma/client';
+import {
+  Prisma,
+  ProductStatus,
+  ProductType,
+} from '../../generated/prisma/client';
 
 export class PlanViewDto {
   @ApiProperty()
@@ -60,6 +64,33 @@ export class ProductViewDto {
 
   @ApiProperty()
   createdAt!: Date;
+}
+
+export class SellableProductDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty({ enum: ProductType, enumName: 'ProductType' })
+  type!: ProductType;
+
+  @ApiProperty({ example: 'MOTOR-COMP-01' })
+  code!: string;
+
+  @ApiProperty({ example: 'Comprehensive Motor Insurance' })
+  name!: string;
+
+  @ApiProperty({
+    example: {
+      durationMonths: 12,
+      summary: 'Covers accidental damage, fire, and theft',
+      exclusions: ['Wear and tear'],
+      claimDocuments: ['Police report', 'Repair estimate'],
+    },
+  })
+  terms!: Prisma.JsonValue;
+
+  @ApiProperty({ type: [PlanViewDto] })
+  plans!: PlanViewDto[];
 }
 
 export class QuoteResponseDto {

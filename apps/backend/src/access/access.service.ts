@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { actorOf, AuditService } from '../audit/audit.service';
 import type { DistributorPrincipal, ProviderPrincipal, StaffPrincipal } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/prisma-errors';
@@ -9,7 +15,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ProductsService } from '../products/products.service';
 import { ProvidersService } from '../providers/providers.service';
 import { CatalogueItemDto, GrantViewDto } from './dto/access-view.dto';
-import { GrantListQueryDto, RequestAccessDto, ReviewGrantDto, RevokeGrantDto, StaffGrantListQueryDto } from './dto/access.dto';
+import {
+  GrantListQueryDto,
+  RequestAccessDto,
+  ReviewGrantDto,
+  RevokeGrantDto,
+  StaffGrantListQueryDto,
+} from './dto/access.dto';
 
 type Tx = Prisma.TransactionClient;
 const unique = (xs: string[]) => [...new Set(xs)];
@@ -47,40 +59,86 @@ export class AccessService {
     try {
       const grant = await this.prisma.$transaction(async (tx) => {
         const existing = await tx.distributorAccessGrant.findUnique({
-          where: { distributorId_productId: { distributorId: d.orgId, productId: product.id } },
+          where: {
+            distributorId_productId: {
+              distributorId: d.orgId,
+              productId: product.id,
+            } },
         });
         if (existing && existing.status !== 'REJECTED') {
-          throw new ConflictException(`An access request for this product is already ${existing.status.toLowerCase()}`);
+          throw new ConflictException(
+            `An access request for this product is already ${existing.status.toLowerCase()}`,
+          );
         }
         const row = existing
           ? await tx.distributorAccessGrant.update({
               where: { id: existing.id },
-              data: { status: 'PENDING', commissionBps: null, reviewedById: null, reviewNote: null, reviewedAt: null },
+              data: {
+                status: 'PENDING',
+                commissionBps: null,
+                reviewedById: null,
+                reviewNote: null,
+                reviewedAt: null,
+              },
             })
           : await tx.distributorAccessGrant.create({
-              data: { distributorId: d.orgId, providerId: product.providerId, productId: product.id },
+              data: {
+                distributorId: d.orgId,
+                providerId: product.providerId,
+                productId: product.id,
+              },
             });
         await this.audit.record(tx, {
-          ...actorOf(d), action: existing ? 'access.re_requested' : 'access.requested',
-          entityType: 'access_grant', entityId: row.id, after: { productId: product.id, providerId: product.providerId },
+          ...actorOf(d),
+          action: existing ? 'access.re_requested' : 'access.requested',
+          entityType: 'access_grant',
+          entityId: row.id,
+          after: {
+            productId: product.id,
+            providerId: product.providerId,
+          },
         });
         return row;
       });
       return (await this.hydrate([grant], { providers: true }))[0];
     } catch (e) {
-      if (isUniqueViolation(e)) throw new ConflictException('An access request for this product already exists');
+      if (isUniqueViolation(e)){
+        throw new ConflictException(
+          'An access request for this product already exists',
+        );
+      }
       throw e;
     }
   }
 
-  async listForDistributor(d: DistributorPrincipal, q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
-    return this.page({ distributorId: d.orgId, ...(q.status && { status: q.status }) }, q, { providers: true });
+  async listForDistributor(
+    d: DistributorPrincipal,
+    q: GrantListQueryDto,
+  ): Promise<Page<GrantViewDto>> {
+    return this.page(
+      {
+        distributorId: d.orgId,
+        ...(q.status && { status: q.status }),
+      },
+      q,
+      { providers: true },
+    );
   }
 
   // ── provider side ──
 
-  async listForProvider(p: ProviderPrincipal, q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
-    return this.page({ providerId: p.orgId, ...(q.status && { status: q.status }) }, q, { distributors: true });
+  async listForProvider(
+    p: ProviderPrincipal,
+    q: GrantListQueryDto,
+  ): Promise<Page<GrantViewDto>> {
+    return this.page(
+      {
+        providerId: p.orgId,
+        ...(q.status && { status: q.status }),
+      },
+      q,
+      { distributors: true },
+    );
   }
 
   async review(p: ProviderPrincipal, id: string, dto: ReviewGrantDto): Promise<GrantViewDto> {
@@ -151,6 +209,25 @@ export class AccessService {
       q,
       { providers: true, distributors: true },
     );
+  }
+
+  // ── cross-module lookup ──
+
+  async getApprovedGrant(
+    distributorId: string,
+    productId: string,
+  ): Promise<{ providerId: string; commissionBps: number }> {
+    const grant = await this.prisma.distributorAccessGrant.findUnique({
+      where: { distributorId_productId: { distributorId, productId } },
+      select: { status: true, providerId: true, commissionBps: true },
+    });
+    if (grant?.status !== 'APPROVED' || grant.commissionBps === null) {
+      throw new ForbiddenException('No approved access to this product');
+    }
+    return {
+      providerId: grant.providerId,
+      commissionBps: grant.commissionBps,
+    };
   }
 
   // ── helpers ──

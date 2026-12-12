@@ -1,34 +1,64 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
-import type { DistributorPrincipal, ProviderPrincipal } from '../auth/auth.types';
-import { ApiPaginatedOk, ApiStdErrors, type Page } from '../common/swagger/api-error';
+import type {
+  DistributorPrincipal,
+  ProviderPrincipal,
+} from '../auth/auth.types';
+import {
+  ApiPaginatedOk,
+  ApiStdErrors,
+  type Page,
+} from '../common/swagger/api-error';
 import { AccessService } from './access.service';
 import { CatalogueItemDto, GrantViewDto } from './dto/access-view.dto';
-import { GrantListQueryDto, RequestAccessDto, ReviewGrantDto, RevokeGrantDto } from './dto/access.dto';
+import {
+  GrantListQueryDto,
+  RequestAccessDto,
+  ReviewGrantDto,
+  RevokeGrantDto,
+} from './dto/access.dto';
 
 @ApiTags('Distributor portal')
 @Controller('distributors')
 export class DistributorAccessController {
   constructor(private readonly access: AccessService) {}
 
-  @Access({ kind: 'distributor' })
+  @Access({ kind: 'distributor', apiScope: 'catalogue:read' })
   @Get('catalogue')
-  catalogue(@CurrentPrincipal() d: DistributorPrincipal): Promise<CatalogueItemDto[]> {
+  catalogue(
+    @CurrentPrincipal() d: DistributorPrincipal,
+  ): Promise<CatalogueItemDto[]> {
     return this.access.catalogue(d);
   }
 
   @Access({ kind: 'distributor', roles: ['ADMIN'] })
   @Post('access-requests')
   @ApiStdErrors(400, 403, 404, 409)
-  request(@CurrentPrincipal() d: DistributorPrincipal, @Body() dto: RequestAccessDto): Promise<GrantViewDto> {
+  request(
+    @CurrentPrincipal() d: DistributorPrincipal,
+    @Body() dto: RequestAccessDto,
+  ): Promise<GrantViewDto> {
     return this.access.requestAccess(d, dto);
   }
 
   @Access({ kind: 'distributor' })
   @Get('access-requests')
   @ApiPaginatedOk(GrantViewDto)
-  list(@CurrentPrincipal() d: DistributorPrincipal, @Query() q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
+  list(
+    @CurrentPrincipal() d: DistributorPrincipal,
+    @Query() q: GrantListQueryDto,
+  ): Promise<Page<GrantViewDto>> {
     return this.access.listForDistributor(d, q);
   }
 }
@@ -41,7 +71,10 @@ export class ProviderAccessController {
   @Access({ kind: 'provider' })
   @Get()
   @ApiPaginatedOk(GrantViewDto)
-  list(@CurrentPrincipal() p: ProviderPrincipal, @Query() q: GrantListQueryDto): Promise<Page<GrantViewDto>> {
+  list(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Query() q: GrantListQueryDto,
+  ): Promise<Page<GrantViewDto>> {
     return this.access.listForProvider(p, q);
   }
 
