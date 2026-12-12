@@ -76,6 +76,7 @@ enum ActorType {
   PROVIDER_USER
   DISTRIBUTOR_USER
   CUSTOMER
+  API_KEY
 }
 
 enum TokenPurpose {
@@ -89,6 +90,10 @@ enum AuthTokenKind {
   DISTRIBUTOR
 }
 
+enum ConsentChannel {
+  DASHBOARD
+  API
+}
 
 // ───────────── Auth Token ─────────────
 model AuthToken {
@@ -146,9 +151,10 @@ model Provider {
   kyc       ProviderKyc[]
   products  Product[]
   grants    DistributorAccessGrant[]
+  quotes    Quote[]
   customers CustomerProvider[]
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime                 @default(now()) @map("created_at")
+  updatedAt DateTime                 @updatedAt @map("updated_at")
 
   @@map("providers")
 }
@@ -211,8 +217,9 @@ model Distributor {
   apiKeys   DistributorApiKey[]
   grants    DistributorAccessGrant[]
   customers CustomerDistributor[]
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime                 @default(now()) @map("created_at")
+  updatedAt DateTime                 @updatedAt @map("updated_at")
+  quotes    Quote[]
 
   @@index([type])
   @@map("distributors")
@@ -273,8 +280,9 @@ model DistributorApiKey {
 
 model Customer {
   id              String     @id @default(uuid(7)) @db.Uuid
-  email           String     @unique
-  phone           String?    @unique
+  mode            KeyMode    @default(LIVE)
+  email           String
+  phone           String?
   fullName        String     @map("full_name")
   emailVerifiedAt DateTime?  @map("email_verified_at")
   phoneVerifiedAt DateTime?  @map("phone_verified_at")
@@ -285,6 +293,8 @@ model Customer {
   providers    CustomerProvider[]
   distributors CustomerDistributor[]
 
+  @@unique([mode, email])
+  @@index([phone])
   @@map("customers")
 }
 
@@ -302,37 +312,56 @@ model CustomerProvider {
 }
 
 model CustomerDistributor {
-  id                String      @id @default(uuid(7)) @db.Uuid
-  customerId        String      @map("customer_id") @db.Uuid
-  distributorId     String      @map("distributor_id") @db.Uuid
-  externalId        String?     @map("external_id")
-  consentRecordedAt DateTime?   @map("consent_recorded_at")
-  createdAt         DateTime    @default(now()) @map("created_at")
-  customer          Customer    @relation(fields: [customerId], references: [id])
-  distributor       Distributor @relation(fields: [distributorId], references: [id])
+  id                String            @id @default(uuid(7)) @db.Uuid
+  customerId        String            @map("customer_id") @db.Uuid
+  distributorId     String            @map("distributor_id") @db.Uuid
+  mode              KeyMode           @default(LIVE)
+  fullName          String            @map("full_name")
+  phone             String?
+  externalId        String?           @map("external_id")
+  consentRecordedAt DateTime?         @map("consent_recorded_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  customer          Customer          @relation(fields: [customerId], references: [id])
+  distributor       Distributor       @relation(fields: [distributorId], references: [id])
+  consents          CustomerConsent[]
+  quotes            Quote[]
 
   @@unique([customerId, distributorId])
-  @@unique([distributorId, externalId])
-  @@index([distributorId])
+  @@unique([distributorId, mode, externalId])
+  @@index([distributorId, mode, id])
   @@map("customer_distributors")
+}
+
+model CustomerConsent {
+  id                    String              @id @default(uuid(7)) @db.Uuid
+  customerDistributorId String              @map("customer_distributor_id") @db.Uuid
+  noticeVersion         String              @map("notice_version")
+  channel               ConsentChannel
+  recordedById          String              @map("recorded_by_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at")
+  customerDistributor   CustomerDistributor @relation(fields: [customerDistributorId], references: [id])
+
+  @@unique([customerDistributorId, noticeVersion])
+  @@map("customer_consents")
 }
 
 // ───────────── Catalogue and access ─────────────
 
 model Product {
-  id         String        @id @default(uuid(7)) @db.Uuid
-  providerId String        @map("provider_id") @db.Uuid
-  type       ProductType
-  code       String
-  name       String
-  status     ProductStatus @default(DRAFT)
-  terms      Json
-  provider   Provider      @relation(fields: [providerId], references: [id])
-  defaultCommissionBps Int? @map("default_commission_bps")
-  plans      ProductPlan[]
-  grants     DistributorAccessGrant[]
-  createdAt  DateTime      @default(now()) @map("created_at")
-  updatedAt  DateTime      @updatedAt @map("updated_at")
+  id                   String                   @id @default(uuid(7)) @db.Uuid
+  providerId           String                   @map("provider_id") @db.Uuid
+  type                 ProductType
+  code                 String
+  name                 String
+  status               ProductStatus            @default(DRAFT)
+  terms                Json
+  provider             Provider                 @relation(fields: [providerId], references: [id])
+  defaultCommissionBps Int?                     @map("default_commission_bps")
+  plans                ProductPlan[]
+  grants               DistributorAccessGrant[]
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+  quotes               Quote[]
 
   @@unique([providerId, code])
   @@index([type, status])
@@ -349,6 +378,7 @@ model ProductPlan {
   active         Boolean  @default(true)
   product        Product  @relation(fields: [productId], references: [id])
   createdAt      DateTime @default(now()) @map("created_at")
+  quotes         Quote[]
 
   @@index([productId])
   @@map("product_plans")
@@ -404,4 +434,35 @@ model IdempotencyKey {
 
   @@unique([scope, key])
   @@map("idempotency_keys")
+}
+
+model Quote {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  mode                  KeyMode
+  distributorId         String    @map("distributor_id") @db.Uuid
+  providerId            String    @map("provider_id") @db.Uuid
+  productId             String    @map("product_id") @db.Uuid
+  planId                String    @map("plan_id") @db.Uuid
+  customerDistributorId String    @map("customer_distributor_id") @db.Uuid
+  risk                  Json
+  premium               Decimal   @db.Decimal(18, 2)
+  coverAmount           Decimal   @map("cover_amount") @db.Decimal(18, 2)
+  commissionBps         Int       @map("commission_bps")
+  durationMonths        Int       @map("duration_months")
+  adapterKey            String    @map("adapter_key")
+  adapterRef            String    @map("adapter_ref")
+  validUntil            DateTime  @map("valid_until")
+  createdByType         ActorType @map("created_by_type")
+  createdById           String    @map("created_by_id") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  distributor         Distributor         @relation(fields: [distributorId], references: [id])
+  provider            Provider            @relation(fields: [providerId], references: [id])
+  product             Product             @relation(fields: [productId], references: [id])
+  plan                ProductPlan         @relation(fields: [planId], references: [id])
+  customerDistributor CustomerDistributor @relation(fields: [customerDistributorId], references: [id])
+
+  @@index([distributorId, mode, id])
+  @@index([customerDistributorId])
+  @@map("quotes")
 }
