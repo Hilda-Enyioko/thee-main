@@ -7,9 +7,14 @@ import { AuthService } from './auth.service';
 import { PasswordService } from './password.service';
 import { CredentialsService } from './credentials.service';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ApiKeysModule } from '../api-keys/api-keys.module';
 
 @Module({
-  imports: [NotificationsModule, JwtModule.register({})],
+  imports: [
+    ApiKeysModule,
+    NotificationsModule,
+    JwtModule.register({}),
+  ],
   controllers: [AuthController],
   providers: [
     AuthService,

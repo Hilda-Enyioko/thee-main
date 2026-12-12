@@ -12,10 +12,17 @@ export interface AuditEntry {
   after?: Prisma.InputJsonValue;
 }
 
-export function actorOf(p: Principal): Pick<AuditEntry, 'actorType' | 'actorId'> {
-  const actorType: ActorType =
-    p.kind === 'staff' ? 'STAFF' : p.kind === 'provider' ? 'PROVIDER_USER' : 'DISTRIBUTOR_USER';
-  return { actorType, actorId: p.id };
+export function actorOf(p: Principal): {
+  actorType: ActorType;
+  actorId: string;
+} {
+  if (p.kind === 'staff') return { actorType: 'STAFF', actorId: p.id };
+  if (p.kind === 'provider') {
+    return { actorType: 'PROVIDER_USER', actorId: p.id };
+  }
+  return p.apiKey
+    ? { actorType: 'API_KEY', actorId: p.apiKey.id }
+    : { actorType: 'DISTRIBUTOR_USER', actorId: p.id };
 }
 
 @Injectable()
