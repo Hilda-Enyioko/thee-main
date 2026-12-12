@@ -7,7 +7,7 @@ import { QueueModule } from './queue/queue.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StaffModule } from './staff/staff.module';
 import { AuthModule } from './auth/auth.module';
-import { AuditModule } from './audit/audit.service';
+import { AuditModule } from './audit/audit.module';
 import { ProvidersModule } from './providers/providers.module';
 import { DistributorsModule } from './distributors/distributors.module';
 import { TeamModule } from './team/team.module';
