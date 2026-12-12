@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString,
+  ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString,
   Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { IsMoney } from '../../common/dto/money';
@@ -65,6 +65,7 @@ export class CreateProductDto {
   name!: string;
 
   @ApiProperty({ type: ProductTermsDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ProductTermsDto)
   terms!: ProductTermsDto;
@@ -146,6 +147,7 @@ export class CreatePlanDto {
   coverAmount!: string;
 
   @ApiProperty({ type: PricingRuleDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => PricingRuleDto)
   pricingRule!: PricingRuleDto;
