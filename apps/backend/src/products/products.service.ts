@@ -24,7 +24,6 @@ import {
   PlanViewDto,
   ProductViewDto,
   QuoteResponseDto,
-  SellableProductDto,
 } from './dto/product-view.dto';
 import {
   CreatePlanDto,
@@ -35,6 +34,7 @@ import {
   UpdateProductDto,
 } from './dto/product.dto';
 import { parseRisk } from './dto/risk.dto';
+import { SellableProductDto } from '../quotes/dto/quote.dto';
 
 const D = Prisma.Decimal;
 const WITH_PLANS = { plans: { orderBy: { createdAt: 'asc' } } } as const;

@@ -66,33 +66,6 @@ export class ProductViewDto {
   createdAt!: Date;
 }
 
-export class SellableProductDto {
-  @ApiProperty()
-  id!: string;
-
-  @ApiProperty({ enum: ProductType, enumName: 'ProductType' })
-  type!: ProductType;
-
-  @ApiProperty({ example: 'MOTOR-COMP-01' })
-  code!: string;
-
-  @ApiProperty({ example: 'Comprehensive Motor Insurance' })
-  name!: string;
-
-  @ApiProperty({
-    example: {
-      durationMonths: 12,
-      summary: 'Covers accidental damage, fire, and theft',
-      exclusions: ['Wear and tear'],
-      claimDocuments: ['Police report', 'Repair estimate'],
-    },
-  })
-  terms!: Prisma.JsonValue;
-
-  @ApiProperty({ type: [PlanViewDto] })
-  plans!: PlanViewDto[];
-}
-
 export class QuoteResponseDto {
   @ApiProperty()
   productId!: string;
@@ -103,8 +76,20 @@ export class QuoteResponseDto {
   @ApiProperty({ example: 'internal' })
   adapterKey!: string;
 
+  @ApiProperty({ example: '' })
+  adapterRef!: string;
+
   @ApiProperty({ example: '175000.00' })
   premium!: string;
+
+  @ApiProperty({ example: '5000000.00' })
+  coverAmount!: string;
+
+  @ApiProperty({ example: 12 })
+  durationMonths!: number;
+
+  @ApiProperty({ example: '2026-12-19T04:55:00.000Z' })
+  validUntil!: string | Date;
 
   @ApiProperty({ example: 'NGN' })
   currency!: string;
