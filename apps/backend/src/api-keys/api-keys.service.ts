@@ -21,6 +21,9 @@ const SCOPES: ApiScope[] = [
   'customers:write',
   'quotes:read',
   'quotes:write',
+  'policies:read',
+  'policies:write',
+  'payments:write',
 ];
 
 // Keys carry 256 random bits, so a fast hash is enough (no scrypt per request).

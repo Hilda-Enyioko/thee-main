@@ -11,7 +11,10 @@ export type ApiScope =
   | 'customers:read'
   | 'customers:write'
   | 'quotes:read'
-  | 'quotes:write';
+  | 'quotes:write'
+  | 'policies:read'
+  | 'policies:write'
+  | 'payments:write';
 
 export type ApiKeyContext = {
   id: string;

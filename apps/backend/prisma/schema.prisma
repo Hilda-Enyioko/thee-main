@@ -134,130 +134,6 @@ enum LedgerTxnType {
   REFUND
 }
 
-model Policy {
-  id                String       @id @default(uuid(7)) @db.Uuid
-  number            String       @unique
-  mode              KeyMode
-  status            PolicyStatus @default(PENDING_PAYMENT)
-  quoteId           String       @unique @map("quote_id") @db.Uuid
-  quoteValidUntil   DateTime     @map("quote_valid_until")
-  distributorId     String       @map("distributor_id") @db.Uuid
-  providerId        String       @map("provider_id") @db.Uuid
-  productType       ProductType  @map("product_type")
-  // snapshots: an issued document must not change when the catalogue does
-  productName       String       @map("product_name")
-  planName          String       @map("plan_name")
-  providerName      String       @map("provider_name")
-  distributorName   String       @map("distributor_name")
-  holderName        String       @map("holder_name")
-  holderEmail       String       @map("holder_email")
-  holderPhone       String?      @map("holder_phone")
-  assetKey          String       @map("asset_key")
-  asset             Json
-  risk              Json
-  premium           Decimal      @db.Decimal(18, 2)
-  coverAmount       Decimal      @map("cover_amount") @db.Decimal(18, 2)
-  commissionBps     Int          @map("commission_bps")
-  platformFeeBps    Int          @map("platform_fee_bps")
-  durationMonths    Int          @map("duration_months")
-  adapterKey        String       @map("adapter_key")
-  adapterRef        String       @map("adapter_ref")
-  providerPolicyRef String?      @map("provider_policy_ref")
-  startsAt          DateTime?    @map("starts_at")
-  endsAt            DateTime?    @map("ends_at")
-  issueError        String?      @map("issue_error")
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
-  quote             Quote        @relation(fields: [quoteId], references: [id])
-  payments          Payment[]
-
-  @@index([distributorId, mode, id])
-  @@index([providerId, mode, id])
-  @@index([mode, assetKey])
-  @@index([status, updatedAt])
-  @@map("policies")
-}
-
-model Payment {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  policyId    String        @map("policy_id") @db.Uuid
-  gatewayMode KeyMode       @map("gateway_mode")
-  status      PaymentStatus @default(PENDING)
-  amount      Decimal       @db.Decimal(18, 2)
-  checkoutId  String?       @unique @map("checkout_id")
-  checkoutUrl String?       @map("checkout_url")
-  chargeId    String?       @map("charge_id")
-  expiresAt   DateTime      @map("expires_at")
-  paidAt      DateTime?     @map("paid_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
-  policy      Policy        @relation(fields: [policyId], references: [id])
-
-  @@index([policyId])
-  @@index([status, id])
-  @@map("payments")
-}
-
-model PaymentEvent {
-  id        String   @id // Bachs evt_ id
-  type      String
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@map("payment_events")
-}
-
-model LedgerTransaction {
-  id        String        @id @default(uuid(7)) @db.Uuid
-  mode      KeyMode
-  type      LedgerTxnType
-  reference String        @unique
-  policyId  String?       @map("policy_id") @db.Uuid
-  createdAt DateTime      @default(now()) @map("created_at")
-  entries   LedgerEntry[]
-
-  @@index([policyId])
-  @@map("ledger_transactions")
-}
-
-model LedgerEntry {
-  id            String            @id @default(uuid(7)) @db.Uuid
-  transactionId String            @map("transaction_id") @db.Uuid
-  mode          KeyMode
-  account       LedgerAccount
-  partyId       String?           @map("party_id") @db.Uuid
-  amount        Decimal           @db.Decimal(18, 2) // debit +, credit -
-  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
-
-  @@index([mode, account, partyId])
-  @@index([transactionId])
-  @@map("ledger_entries")
-}
-
-model WebhookEndpoint {
-  id            String            @id @default(uuid(7)) @db.Uuid
-  distributorId String            @map("distributor_id") @db.Uuid
-  mode          KeyMode
-  url           String
-  secretVersion Int               @default(1) @map("secret_version")
-  createdAt     DateTime          @default(now()) @map("created_at")
-  deliveries    WebhookDelivery[]
-
-  @@unique([distributorId, mode])
-  @@map("webhook_endpoints")
-}
-
-model WebhookDelivery {
-  id         String          @id @default(uuid(7)) @db.Uuid
-  endpointId String          @map("endpoint_id") @db.Uuid
-  type       String
-  data       Json
-  status     DeliveryStatus  @default(PENDING)
-  createdAt  DateTime        @default(now()) @map("created_at")
-  endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id])
-
-  @@index([status, createdAt])
-  @@map("webhook_deliveries")
-}
-
 // ───────────── Auth Token ─────────────
 model AuthToken {
   id        String        @id @default(uuid(7)) @db.Uuid
@@ -624,8 +500,133 @@ model Quote {
   product             Product             @relation(fields: [productId], references: [id])
   plan                ProductPlan         @relation(fields: [planId], references: [id])
   customerDistributor CustomerDistributor @relation(fields: [customerDistributorId], references: [id])
+  policy              Policy?
 
   @@index([distributorId, mode, id])
   @@index([customerDistributorId])
   @@map("quotes")
+}
+
+model Policy {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  number            String       @unique
+  mode              KeyMode
+  status            PolicyStatus @default(PENDING_PAYMENT)
+  quoteId           String       @unique @map("quote_id") @db.Uuid
+  quoteValidUntil   DateTime     @map("quote_valid_until")
+  distributorId     String       @map("distributor_id") @db.Uuid
+  providerId        String       @map("provider_id") @db.Uuid
+  productType       ProductType  @map("product_type")
+  // snapshots: an issued document must not change when the catalogue does
+  productName       String       @map("product_name")
+  planName          String       @map("plan_name")
+  providerName      String       @map("provider_name")
+  distributorName   String       @map("distributor_name")
+  holderName        String       @map("holder_name")
+  holderEmail       String       @map("holder_email")
+  holderPhone       String?      @map("holder_phone")
+  assetKey          String       @map("asset_key")
+  asset             Json
+  risk              Json
+  premium           Decimal      @db.Decimal(18, 2)
+  coverAmount       Decimal      @map("cover_amount") @db.Decimal(18, 2)
+  commissionBps     Int          @map("commission_bps")
+  platformFeeBps    Int          @map("platform_fee_bps")
+  durationMonths    Int          @map("duration_months")
+  adapterKey        String       @map("adapter_key")
+  adapterRef        String       @map("adapter_ref")
+  providerPolicyRef String?      @map("provider_policy_ref")
+  startsAt          DateTime?    @map("starts_at")
+  endsAt            DateTime?    @map("ends_at")
+  issueError        String?      @map("issue_error")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  quote             Quote        @relation(fields: [quoteId], references: [id])
+  payments          Payment[]
+
+  @@index([distributorId, mode, id])
+  @@index([providerId, mode, id])
+  @@index([mode, assetKey])
+  @@index([status, updatedAt])
+  @@map("policies")
+}
+
+model Payment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  policyId    String        @map("policy_id") @db.Uuid
+  gatewayMode KeyMode       @map("gateway_mode")
+  status      PaymentStatus @default(PENDING)
+  amount      Decimal       @db.Decimal(18, 2)
+  checkoutId  String?       @unique @map("checkout_id")
+  checkoutUrl String?       @map("checkout_url")
+  chargeId    String?       @map("charge_id")
+  expiresAt   DateTime      @map("expires_at")
+  paidAt      DateTime?     @map("paid_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  policy      Policy        @relation(fields: [policyId], references: [id])
+
+  @@index([policyId])
+  @@index([status, id])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id        String   @id // Bachs evt_ id
+  type      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("payment_events")
+}
+
+model LedgerTransaction {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  mode      KeyMode
+  type      LedgerTxnType
+  reference String        @unique
+  policyId  String?       @map("policy_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at")
+  entries   LedgerEntry[]
+
+  @@index([policyId])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  transactionId String            @map("transaction_id") @db.Uuid
+  mode          KeyMode
+  account       LedgerAccount
+  partyId       String?           @map("party_id") @db.Uuid
+  amount        Decimal           @db.Decimal(18, 2) // debit +, credit -
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+
+  @@index([mode, account, partyId])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+model WebhookEndpoint {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  distributorId String            @map("distributor_id") @db.Uuid
+  mode          KeyMode
+  url           String
+  secretVersion Int               @default(1) @map("secret_version")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  deliveries    WebhookDelivery[]
+
+  @@unique([distributorId, mode])
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  endpointId String          @map("endpoint_id") @db.Uuid
+  type       String
+  data       Json
+  status     DeliveryStatus  @default(PENDING)
+  createdAt  DateTime        @default(now()) @map("created_at")
+  endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("webhook_deliveries")
 }
