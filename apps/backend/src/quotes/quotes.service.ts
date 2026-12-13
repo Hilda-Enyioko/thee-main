@@ -121,4 +121,12 @@ export class QuotesService {
     if (!row) throw new NotFoundException('Quote not found');
     return toView(row);
   }
+
+  async getOwned(p: DistributorPrincipal, id: string): Promise<Quote> {
+    const row = await this.prisma.quote.findFirst({
+      where: { id, distributorId: p.orgId, mode: modeOf(p) },
+    });
+    if (!row) throw new NotFoundException('Quote not found');
+    return row;
+  }
 }

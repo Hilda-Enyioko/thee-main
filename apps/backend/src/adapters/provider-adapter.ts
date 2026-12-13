@@ -50,10 +50,21 @@ export interface QuoteResult {
   adapterRef: string;
 }
 
-// Phase 3 adds issue(); later phases add cancel and claim hooks.
+export interface IssueRequest {
+  policyId: string;
+  quoteRef: string;
+  premium: string;
+  coverAmount: string;
+  durationMonths: number;
+  risk: unknown;
+  asset: unknown;
+  holder: { fullName: string; email: string; phone: string | null };
+}
+
 export interface ProviderAdapter {
   readonly key: string;
   quote(req: QuoteRequest): Promise<QuoteResult>;
+  issue(req: IssueRequest): Promise<{ providerPolicyRef: string }>;
 }
 
 export const PROVIDER_ADAPTERS = Symbol('PROVIDER_ADAPTERS');

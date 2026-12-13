@@ -20,6 +20,7 @@ export class MailService {
     subject: string;
     html: string;
     text: string;
+    attachments?: { filename: string; content: Buffer }[];
   }): Promise<void> {
     if (!this.resend) {
       this.logger.warn(`RESEND_API_KEY unset, email "${m.subject}" not sent`);

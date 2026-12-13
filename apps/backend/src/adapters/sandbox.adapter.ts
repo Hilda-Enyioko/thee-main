@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import type {
+  IssueRequest,
   ProviderAdapter,
   QuoteRequest,
   QuoteResult,
@@ -40,5 +41,9 @@ export class SandboxAdapter implements ProviderAdapter {
       validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       adapterRef: `sandbox-${randomUUID()}`,
     };
+  }
+
+  issue(req: IssueRequest): Promise<{ providerPolicyRef: string }> {
+    return Promise.resolve({ providerPolicyRef: `SBX-${req.policyId}` });
   }
 }

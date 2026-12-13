@@ -8,6 +8,6 @@ import { MailService } from './mail.service';
 @Module({
   imports: [BullModule.registerQueue({ name: QUEUES.NOTIFICATIONS })],
   providers: [NotificationsService, NotificationsProcessor, MailService],
-  exports: [NotificationsService],
+  exports: [NotificationsService, MailService],
 })
 export class NotificationsModule {}

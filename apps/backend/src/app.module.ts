@@ -16,6 +16,8 @@ import { ProductsModule } from './products/products.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { CustomersModule } from './customers/customers.module';
 import { QuotesModule } from './quotes/quotes.module';
+import { LedgerModule } from './ledger/ledger.module';
+import { PoliciesModule } from './policies/policies.module';
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { QuotesModule } from './quotes/quotes.module';
     ApiKeysModule,
     CustomersModule,
     QuotesModule,
+    LedgerModule,
+    PoliciesModule,
   ],
 })
 export class AppModule {}
