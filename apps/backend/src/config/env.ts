@@ -23,6 +23,13 @@ const envSchema = z.object({
   APP_URL: z.url().default('http://localhost:5173'),
   MAIL_FROM: z.string().min(3).default('TheeInsurance <no-reply@example.com>'),
   RESEND_API_KEY: z.string().min(1).optional(),
+  BACHS_SANDBOX_API_KEY: z.string().startsWith('sk_sandbox_').optional(),
+  BACHS_SANDBOX_WEBHOOK_SECRET: z.string().min(1).optional(),
+  BACHS_LIVE_API_KEY: z.string().startsWith('sk_live_').optional(),
+  BACHS_LIVE_WEBHOOK_SECRET: z.string().min(1).optional(),
+  BACHS_FORCE_SANDBOX: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(1000).default(0),
+  WEBHOOK_SIGNING_KEY: z.string().min(32),
 }).refine((e) => e.NODE_ENV !== 'production' || !!e.RESEND_API_KEY, {
   message: 'required in production',
   path: ['RESEND_API_KEY'],
