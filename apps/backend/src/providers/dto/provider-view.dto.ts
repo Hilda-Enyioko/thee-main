@@ -16,8 +16,10 @@ export class ProviderViewDto {
   @ApiProperty({ example: 'ops@acme.ng' }) email!: string;
   @ApiProperty({ example: '08012345678' }) phone!: string;
   @ApiProperty({ nullable: true }) address!: string | null;
-  @ApiProperty({ enum: PartnerStatus, enumName: 'PartnerStatus' }) status!: PartnerStatus;
-  @ApiProperty({ type: SettlementViewDto, nullable: true }) settlement!: SettlementViewDto | null;
+  @ApiProperty({ enum: PartnerStatus, enumName: 'PartnerStatus' })
+  status!: PartnerStatus;
+  @ApiProperty({ type: SettlementViewDto, nullable: true })
+  settlement!: SettlementViewDto | null;
   @ApiProperty() createdAt!: Date;
 }
 
@@ -28,7 +30,8 @@ export class LatestKycSummaryDto {
 }
 
 export class ProviderMeDto extends ProviderViewDto {
-  @ApiProperty({ type: LatestKycSummaryDto, nullable: true }) latestKyc!: LatestKycSummaryDto | null;
+  @ApiProperty({ type: LatestKycSummaryDto, nullable: true })
+  latestKyc!: LatestKycSummaryDto | null;
 }
 
 export class KycSubmittedDto {

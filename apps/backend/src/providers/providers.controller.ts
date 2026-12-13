@@ -7,7 +7,11 @@ import { ApiStdErrors } from '../common/swagger/api-error';
 import { SubmitKycDto, UpdateProfileDto } from '../common/dto/kyc.dto';
 import { OnboardOrgDto } from '../common/dto/onboard-org.dto';
 import { SignUploadDto, UploadTicketDto } from '../uploads/dto/sign-upload.dto';
-import { KycSubmittedDto, ProviderMeDto, ProviderViewDto } from './dto/provider-view.dto';
+import {
+  KycSubmittedDto,
+  ProviderMeDto,
+  ProviderViewDto,
+} from './dto/provider-view.dto';
 import { ProvidersService } from './providers.service';
 
 @ApiTags('Provider portal')
@@ -31,22 +35,31 @@ export class ProvidersController {
   @Access({ kind: 'provider', roles: ['ADMIN'] })
   @Post('kyc')
   @ApiStdErrors(400, 409)
-  submitKyc(@CurrentPrincipal() p: ProviderPrincipal, @Body() dto: SubmitKycDto): Promise<KycSubmittedDto> {
+  submitKyc(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Body() dto: SubmitKycDto,
+  ): Promise<KycSubmittedDto> {
     return this.providers.submitKyc(p, dto);
   }
 
   @Access({ kind: 'provider', roles: ['ADMIN'] })
   @Patch('profile')
   @ApiStdErrors(400, 403)
-  updateProfile(@CurrentPrincipal() p: ProviderPrincipal, @Body() dto: UpdateProfileDto): Promise<ProviderViewDto> {
+  updateProfile(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Body() dto: UpdateProfileDto,
+  ): Promise<ProviderViewDto> {
     return this.providers.updateProfile(p, dto);
   }
 
-@Access({ kind: 'provider', roles: ['ADMIN'] })
+  @Access({ kind: 'provider', roles: ['ADMIN'] })
   @Post('uploads/sign')
   @HttpCode(200)
   @ApiStdErrors(400, 409)
-  signUpload(@CurrentPrincipal() p: ProviderPrincipal, @Body() dto: SignUploadDto): Promise<UploadTicketDto> {
+  signUpload(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Body() dto: SignUploadDto,
+  ): Promise<UploadTicketDto> {
     return this.providers.signUpload(p, dto);
   }
 }

@@ -5,9 +5,9 @@ import { AuditModule } from '../audit/audit.module';
 import { ApiKeysController } from './api-keys.controller';
 
 @Module({
-    providers: [ApiKeysService],
-    controllers: [ApiKeysController],
-    exports: [ApiKeysService],
-    imports: [PrismaModule, AuditModule]
+  providers: [ApiKeysService],
+  controllers: [ApiKeysController],
+  exports: [ApiKeysService],
+  imports: [PrismaModule, AuditModule],
 })
 export class ApiKeysModule {}

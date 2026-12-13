@@ -36,7 +36,8 @@ export type DistributorPrincipal = {
   apiKey?: ApiKeyContext;
 };
 
-export type Principal = StaffPrincipal | ProviderPrincipal | DistributorPrincipal;
+export type Principal =
+  StaffPrincipal | ProviderPrincipal | DistributorPrincipal;
 export type PrincipalKind = Principal['kind'];
 
 // Dashboard users always work on live data.

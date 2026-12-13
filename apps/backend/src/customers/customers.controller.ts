@@ -1,15 +1,23 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
-import { CustomersService } from "./customers.service";
-import { Access, CurrentPrincipal } from "../auth/auth.decorators";
-import { ApiStdErrors } from "../common/swagger/api-error";
-import { DistributorPrincipal } from "../auth/auth.types";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { CustomersService } from './customers.service';
+import { Access, CurrentPrincipal } from '../auth/auth.decorators';
+import { ApiStdErrors } from '../common/swagger/api-error';
+import { DistributorPrincipal } from '../auth/auth.types';
 import {
   CustomerListQueryDto,
   CustomerPageDto,
   CustomerViewDto,
   UpsertCustomerDto,
-} from "./dto/customer.dto";
+} from './dto/customer.dto';
 
 const READ = { kind: 'distributor', apiScope: 'customers:read' } as const;
 const WRITE = { kind: 'distributor', apiScope: 'customers:write' } as const;

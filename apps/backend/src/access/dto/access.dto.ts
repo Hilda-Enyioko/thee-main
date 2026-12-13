@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 import { GrantStatus } from '../../generated/prisma/client';
 
 export class RequestAccessDto {
@@ -14,7 +25,10 @@ export class ReviewGrantDto {
   @IsIn(['APPROVED', 'REJECTED'])
   decision!: 'APPROVED' | 'REJECTED';
 
-  @ApiPropertyOptional({ example: 500, description: 'Distributor share in basis points' })
+  @ApiPropertyOptional({
+    example: 500,
+    description: 'Distributor share in basis points',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)

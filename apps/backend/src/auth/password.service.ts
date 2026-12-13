@@ -5,7 +5,9 @@ const OPTS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
 function derive(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) =>
-    scrypt(password, salt, 64, OPTS, (err, key) => (err ? reject(err) : resolve(key))),
+    scrypt(password, salt, 64, OPTS, (err, key) =>
+      err ? reject(err) : resolve(key),
+    ),
   );
 }
 

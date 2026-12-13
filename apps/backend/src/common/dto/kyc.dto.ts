@@ -1,8 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString,
-  Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 import { PartnerStatus } from '../../generated/prisma/client';
 import { KYC_DOCUMENT_KINDS } from '../../uploads/uploads.constants';
@@ -13,14 +25,19 @@ export class KycDocumentDto {
   @IsIn([...KYC_DOCUMENT_KINDS])
   kind!: KycDocumentKind;
 
-  @ApiProperty({ example: 'kyc/provider/org-uuid/cac_certificate-550e8400-e29b-41d4-a716-446655440000' })
+  @ApiProperty({
+    example:
+      'kyc/provider/org-uuid/cac_certificate-550e8400-e29b-41d4-a716-446655440000',
+  })
   @IsString()
   @MaxLength(300)
   publicId!: string;
 }
 
 export class SubmitKycDto {
-  @ApiProperty({ example: { tin: '12345678-0001', naicomLicenceNo: 'RIC-042' } })
+  @ApiProperty({
+    example: { tin: '12345678-0001', naicomLicenceNo: 'RIC-042' },
+  })
   @IsObject()
   details!: Record<string, unknown>;
 
@@ -38,14 +55,20 @@ export class ReviewKycDto {
   @IsIn(['APPROVED', 'REJECTED'])
   decision!: 'APPROVED' | 'REJECTED';
 
-  @ApiPropertyOptional({ example: 'CAC certificate is illegible; please re-upload' })
+  @ApiPropertyOptional({
+    example: 'CAC certificate is illegible; please re-upload',
+  })
   @IsOptional()
   @IsString()
   note?: string;
 }
 
 export class ReviewListQueryDto {
-  @ApiPropertyOptional({ enum: PartnerStatus, enumName: 'PartnerStatus', default: 'UNDER_REVIEW' })
+  @ApiPropertyOptional({
+    enum: PartnerStatus,
+    enumName: 'PartnerStatus',
+    default: 'UNDER_REVIEW',
+  })
   @IsOptional()
   @IsEnum(PartnerStatus)
   status?: PartnerStatus;

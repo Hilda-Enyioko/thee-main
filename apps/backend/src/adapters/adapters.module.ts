@@ -7,7 +7,11 @@ import { SandboxAdapter } from './sandbox.adapter';
 @Module({
   providers: [
     SandboxAdapter,
-    { provide: PROVIDER_ADAPTERS, useFactory: (sandbox: SandboxAdapter) => [sandbox], inject: [SandboxAdapter] },
+    {
+      provide: PROVIDER_ADAPTERS,
+      useFactory: (sandbox: SandboxAdapter) => [sandbox],
+      inject: [SandboxAdapter],
+    },
     AdapterRegistry,
   ],
   exports: [AdapterRegistry],

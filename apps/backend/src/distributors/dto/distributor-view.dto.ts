@@ -1,6 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { DistributorType } from '../../generated/prisma/enums';
-import { KycReviewSubmissionDto, LatestKycSummaryDto, ProviderViewDto } from '../../providers/dto/provider-view.dto';
+import {
+  KycReviewSubmissionDto,
+  LatestKycSummaryDto,
+  ProviderViewDto,
+} from '../../providers/dto/provider-view.dto';
 
 export class DistributorViewDto extends ProviderViewDto {
   @ApiProperty({ enum: DistributorType, enumName: 'DistributorType' })

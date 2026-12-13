@@ -1,10 +1,29 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
 import type { ProviderPrincipal } from '../auth/auth.types';
 import { ApiStdErrors } from '../common/swagger/api-error';
-import { PlanViewDto, ProductViewDto, QuoteResponseDto } from './dto/product-view.dto';
-import { CreatePlanDto, CreateProductDto, QuoteDto, SetPlanActiveDto, UpdateProductDto } from './dto/product.dto';
+import {
+  PlanViewDto,
+  ProductViewDto,
+  QuoteResponseDto,
+} from './dto/product-view.dto';
+import {
+  CreatePlanDto,
+  CreateProductDto,
+  QuoteDto,
+  SetPlanActiveDto,
+  UpdateProductDto,
+} from './dto/product.dto';
 import { ProductsService } from './products.service';
 
 const ADMIN = { kind: 'provider', roles: ['ADMIN'] } as const;
@@ -18,7 +37,10 @@ export class ProductsController {
   @Access(ADMIN)
   @Post()
   @ApiStdErrors(400, 403, 409)
-  create(@CurrentPrincipal() p: ProviderPrincipal, @Body() dto: CreateProductDto): Promise<ProductViewDto> {
+  create(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Body() dto: CreateProductDto,
+  ): Promise<ProductViewDto> {
     return this.products.create(p, dto);
   }
 
@@ -31,7 +53,10 @@ export class ProductsController {
   @Access(ANY)
   @Get(':id')
   @ApiStdErrors(404)
-  get(@CurrentPrincipal() p: ProviderPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<ProductViewDto> {
+  get(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductViewDto> {
     return this.products.get(p, id);
   }
 

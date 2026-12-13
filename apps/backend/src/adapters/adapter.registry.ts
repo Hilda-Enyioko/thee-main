@@ -1,4 +1,8 @@
-import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PROVIDER_ADAPTERS, ProviderAdapter } from './provider-adapter';
 
 @Injectable()
@@ -11,7 +15,10 @@ export class AdapterRegistry {
 
   get(key: string): ProviderAdapter {
     const adapter = this.byKey.get(key);
-    if (!adapter) throw new ServiceUnavailableException(`No adapter is registered for "${key}"`);
+    if (!adapter)
+      throw new ServiceUnavailableException(
+        `No adapter is registered for "${key}"`,
+      );
     return adapter;
   }
 }

@@ -4,6 +4,8 @@ import { IsEmail } from 'class-validator';
 
 export const NormalizedEmail = () =>
   applyDecorators(
-    Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value)),
+    Transform(({ value }) =>
+      typeof value === 'string' ? value.trim().toLowerCase() : value,
+    ),
     IsEmail(),
   );

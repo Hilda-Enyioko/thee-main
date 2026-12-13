@@ -37,7 +37,7 @@ import { QuotesModule } from './quotes/quotes.module';
     TeamModule,
     ApiKeysModule,
     CustomersModule,
-    QuotesModule
+    QuotesModule,
   ],
 })
 export class AppModule {}

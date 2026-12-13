@@ -1,7 +1,13 @@
 import request from 'supertest';
 import {
-  API, approveGrant, client, createCtx, makeActiveProduct,
-  requestAccess, seedOrg, type Ctx,
+  API,
+  approveGrant,
+  client,
+  createCtx,
+  makeActiveProduct,
+  requestAccess,
+  seedOrg,
+  type Ctx,
 } from './support/app';
 
 const customer = {

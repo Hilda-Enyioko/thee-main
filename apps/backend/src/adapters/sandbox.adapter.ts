@@ -1,7 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
-import type { ProviderAdapter, QuoteRequest, QuoteResult } from './provider-adapter';
+import type {
+  ProviderAdapter,
+  QuoteRequest,
+  QuoteResult,
+} from './provider-adapter';
 
 const D = Prisma.Decimal;
 
@@ -11,8 +15,13 @@ export class SandboxAdapter implements ProviderAdapter {
 
   async quote(req: QuoteRequest): Promise<QuoteResult> {
     const rule = req.plan.pricingRule;
-    const insured = new D(req.risk.productType === 'MOTOR' ? req.risk.vehicleValue : req.risk.deviceValue);
-    if (insured.lte(0)) throw new BadRequestException('Insured value must be greater than zero');
+    const insured = new D(
+      req.risk.productType === 'MOTOR'
+        ? req.risk.vehicleValue
+        : req.risk.deviceValue,
+    );
+    if (insured.lte(0))
+      throw new BadRequestException('Insured value must be greater than zero');
 
     let premium: Prisma.Decimal;
     if (rule.kind === 'FLAT') {

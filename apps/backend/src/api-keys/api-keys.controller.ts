@@ -6,14 +6,17 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-} from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
-import { ApiKeysService } from "./api-keys.service";
-import { Access, CurrentPrincipal } from "../auth/auth.decorators";
-import { ApiStdErrors } from "../common/swagger/api-error";
-import { DistributorPrincipal } from "../auth/auth.types";
-import { ApiKeyViewDto, CreateApiKeyDto, CreatedApiKeyDto } from "./dto/api-key.dto";
-
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiKeysService } from './api-keys.service';
+import { Access, CurrentPrincipal } from '../auth/auth.decorators';
+import { ApiStdErrors } from '../common/swagger/api-error';
+import { DistributorPrincipal } from '../auth/auth.types';
+import {
+  ApiKeyViewDto,
+  CreateApiKeyDto,
+  CreatedApiKeyDto,
+} from './dto/api-key.dto';
 
 const ADMIN = { kind: 'distributor', roles: ['ADMIN'] } as const;
 
@@ -34,9 +37,7 @@ export class ApiKeysController {
 
   @Access(ADMIN)
   @Get()
-  list(
-    @CurrentPrincipal() p: DistributorPrincipal,
-  ): Promise<ApiKeyViewDto[]> {
+  list(@CurrentPrincipal() p: DistributorPrincipal): Promise<ApiKeyViewDto[]> {
     return this.keys.list(p);
   }
 

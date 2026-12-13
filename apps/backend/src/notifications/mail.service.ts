@@ -15,7 +15,12 @@ export class MailService {
     this.from = config.get('MAIL_FROM', { infer: true });
   }
 
-  async send(m: { to: string; subject: string; html: string; text: string }): Promise<void> {
+  async send(m: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+  }): Promise<void> {
     if (!this.resend) {
       this.logger.warn(`RESEND_API_KEY unset, email "${m.subject}" not sent`);
       return;

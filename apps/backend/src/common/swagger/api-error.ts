@@ -1,11 +1,11 @@
-import { applyDecorators, Type } from "@nestjs/common";
+import { applyDecorators, Type } from '@nestjs/common';
 import {
   ApiExtraModels,
   ApiOkResponse,
   ApiProperty,
   ApiResponse,
   getSchemaPath,
-} from "@nestjs/swagger";
+} from '@nestjs/swagger';
 
 export type Page<T> = {
   total: number;
@@ -21,11 +21,11 @@ export class ApiErrorDto {
   @ApiProperty({
     oneOf: [
       { type: 'string' },
-      { 
-        type: 'array', 
+      {
+        type: 'array',
         items: { type: 'string' },
       },
-    ], 
+    ],
     example: 'This request was already handled',
   })
   message!: string | string[];
@@ -36,21 +36,34 @@ const DESC: Record<number, string> = {
   400: 'Validation failed or rule violated',
   401: 'Missing or invalid token',
   403: 'Wrong portal, role or org status',
-  404: 'Not found (also returned for another tenant\'s resource)',
+  404: "Not found (also returned for another tenant's resource)",
   409: 'State conflict',
 };
 
 export const ApiStdErrors = (...codes: number[]) =>
-  applyDecorators(...codes.map((c) => ApiResponse({
-    status: c,
-    type: ApiErrorDto,
-    description: DESC[c],
-  })
-));
+  applyDecorators(
+    ...codes.map((c) =>
+      ApiResponse({
+        status: c,
+        type: ApiErrorDto,
+        description: DESC[c],
+      }),
+    ),
+  );
 
 export const ApiPaginatedOk = <T extends Type<unknown>>(model: T) =>
-  applyDecorators(ApiExtraModels(model), ApiOkResponse({ schema: {
-    type: 'object', required: ['total', 'page', 'limit', 'items'],
-    properties: { total: { type: 'integer' }, page: { type: 'integer' }, limit: { type: 'integer' },
-                  items: { type: 'array', items: { $ref: getSchemaPath(model) } } },
-  } }));
+  applyDecorators(
+    ApiExtraModels(model),
+    ApiOkResponse({
+      schema: {
+        type: 'object',
+        required: ['total', 'page', 'limit', 'items'],
+        properties: {
+          total: { type: 'integer' },
+          page: { type: 'integer' },
+          limit: { type: 'integer' },
+          items: { type: 'array', items: { $ref: getSchemaPath(model) } },
+        },
+      },
+    }),
+  );

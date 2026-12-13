@@ -1,11 +1,29 @@
 import type { ProductType } from '../generated/prisma/client';
 
-export const MOTOR_CATEGORIES = ['PRIVATE', 'COMMERCIAL', 'MOTORCYCLE'] as const;
-export const DEVICE_CATEGORIES = ['PHONE', 'LAPTOP', 'TABLET', 'OTHER'] as const;
+export const MOTOR_CATEGORIES = [
+  'PRIVATE',
+  'COMMERCIAL',
+  'MOTORCYCLE',
+] as const;
+export const DEVICE_CATEGORIES = [
+  'PHONE',
+  'LAPTOP',
+  'TABLET',
+  'OTHER',
+] as const;
 
 export type Risk =
-  | { productType: 'MOTOR'; vehicleCategory: (typeof MOTOR_CATEGORIES)[number]; vehicleValue: string; yearOfManufacture: number }
-  | { productType: 'GADGET'; deviceCategory: (typeof DEVICE_CATEGORIES)[number]; deviceValue: string };
+  | {
+      productType: 'MOTOR';
+      vehicleCategory: (typeof MOTOR_CATEGORIES)[number];
+      vehicleValue: string;
+      yearOfManufacture: number;
+    }
+  | {
+      productType: 'GADGET';
+      deviceCategory: (typeof DEVICE_CATEGORIES)[number];
+      deviceValue: string;
+    };
 
 export type PricingRule =
   | { kind: 'FLAT'; premium: string }
@@ -13,7 +31,12 @@ export type PricingRule =
 
 export interface QuoteRequest {
   product: { id: string; type: ProductType; code: string };
-  plan: { id: string; name: string; coverAmount: string; pricingRule: PricingRule };
+  plan: {
+    id: string;
+    name: string;
+    coverAmount: string;
+    pricingRule: PricingRule;
+  };
   durationMonths: number;
   risk: Risk;
 }

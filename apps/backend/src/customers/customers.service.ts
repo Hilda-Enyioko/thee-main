@@ -1,10 +1,20 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { CustomerDistributor, Prisma } from "../generated/prisma/client";
-import { CustomerListQueryDto, CustomerPageDto, CustomerViewDto, UpsertCustomerDto } from "./dto/customer.dto";
-import { PrismaService } from "../prisma/prisma.service";
-import { actorOf, AuditService } from "../audit/audit.service";
-import { DistributorPrincipal, modeOf } from "../auth/auth.types";
-import { isUniqueViolation } from "../common/prisma-errors";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CustomerDistributor, Prisma } from '../generated/prisma/client';
+import {
+  CustomerListQueryDto,
+  CustomerPageDto,
+  CustomerViewDto,
+  UpsertCustomerDto,
+} from './dto/customer.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { actorOf, AuditService } from '../audit/audit.service';
+import { DistributorPrincipal, modeOf } from '../auth/auth.types';
+import { isUniqueViolation } from '../common/prisma-errors';
 
 const WITH_EMAIL = { customer: { select: { email: true } } } as const;
 type Link = CustomerDistributor & { customer: { email: string } };

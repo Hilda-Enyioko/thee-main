@@ -6,11 +6,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { actorOf, AuditService } from '../audit/audit.service';
-import type { DistributorPrincipal, ProviderPrincipal, StaffPrincipal } from '../auth/auth.types';
+import type {
+  DistributorPrincipal,
+  ProviderPrincipal,
+  StaffPrincipal,
+} from '../auth/auth.types';
 import { isUniqueViolation } from '../common/prisma-errors';
 import type { Page } from '../common/swagger/api-error';
 import { DistributorsService } from '../distributors/distributors.service';
-import type { DistributorAccessGrant, Prisma } from '../generated/prisma/client';
+import type {
+  DistributorAccessGrant,
+  Prisma,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductsService } from '../products/products.service';
 import { ProvidersService } from '../providers/providers.service';
@@ -42,16 +49,25 @@ export class AccessService {
     const [products, grants] = await Promise.all([
       this.products.listCatalogue(),
       this.prisma.distributorAccessGrant.findMany({
-        where: { distributorId: d.orgId }, select: { productId: true, status: true },
+        where: { distributorId: d.orgId },
+        select: { productId: true, status: true },
       }),
     ]);
     const status = new Map(grants.map((g) => [g.productId, g.status]));
-    return products.map((p) => ({ ...p, accessStatus: status.get(p.id) ?? null }));
+    return products.map((p) => ({
+      ...p,
+      accessStatus: status.get(p.id) ?? null,
+    }));
   }
 
-  async requestAccess(d: DistributorPrincipal, dto: RequestAccessDto): Promise<GrantViewDto> {
+  async requestAccess(
+    d: DistributorPrincipal,
+    dto: RequestAccessDto,
+  ): Promise<GrantViewDto> {
     if (d.orgStatus !== 'APPROVED') {
-      throw new ForbiddenException('Your organisation must pass KYC before requesting access');
+      throw new ForbiddenException(
+        'Your organisation must pass KYC before requesting access',
+      );
     }
     const product = await this.products.findRequestable(dto.productId);
     if (!product) throw new NotFoundException('This product is not available');
@@ -63,7 +79,8 @@ export class AccessService {
             distributorId_productId: {
               distributorId: d.orgId,
               productId: product.id,
-            } },
+            },
+          },
         });
         if (existing && existing.status !== 'REJECTED') {
           throw new ConflictException(
@@ -102,7 +119,7 @@ export class AccessService {
       });
       return (await this.hydrate([grant], { providers: true }))[0];
     } catch (e) {
-      if (isUniqueViolation(e)){
+      if (isUniqueViolation(e)) {
         throw new ConflictException(
           'An access request for this product already exists',
         );
@@ -141,23 +158,42 @@ export class AccessService {
     );
   }
 
-  async review(p: ProviderPrincipal, id: string, dto: ReviewGrantDto): Promise<GrantViewDto> {
+  async review(
+    p: ProviderPrincipal,
+    id: string,
+    dto: ReviewGrantDto,
+  ): Promise<GrantViewDto> {
     if (dto.decision === 'REJECTED' && !dto.note?.trim()) {
       throw new BadRequestException('A note is required when rejecting');
     }
-    const grant = await this.prisma.distributorAccessGrant.findFirst({ where: { id, providerId: p.orgId } });
+    const grant = await this.prisma.distributorAccessGrant.findFirst({
+      where: { id, providerId: p.orgId },
+    });
     if (!grant) throw new NotFoundException('Access request not found');
-    if (grant.status !== 'PENDING') throw new ConflictException(`This request is already ${grant.status.toLowerCase()}`);
+    if (grant.status !== 'PENDING')
+      throw new ConflictException(
+        `This request is already ${grant.status.toLowerCase()}`,
+      );
 
     let commissionBps: number | null = null;
     if (dto.decision === 'APPROVED') {
-      const distributor = (await this.distributors.getSummaries([grant.distributorId])).get(grant.distributorId);
-      if (distributor?.status !== 'APPROVED') throw new ConflictException('This distributor is not currently approved');
-      const product = (await this.products.summaries([grant.productId])).get(grant.productId);
-      if (!product || product.status !== 'ACTIVE') throw new ConflictException('This product is not active');
+      const distributor = (
+        await this.distributors.getSummaries([grant.distributorId])
+      ).get(grant.distributorId);
+      if (distributor?.status !== 'APPROVED')
+        throw new ConflictException(
+          'This distributor is not currently approved',
+        );
+      const product = (await this.products.summaries([grant.productId])).get(
+        grant.productId,
+      );
+      if (!product || product.status !== 'ACTIVE')
+        throw new ConflictException('This product is not active');
       commissionBps = dto.commissionBps ?? product.defaultCommissionBps;
       if (commissionBps === null) {
-        throw new BadRequestException('Provide commissionBps, or set a defaultCommissionBps on the product');
+        throw new BadRequestException(
+          'Provide commissionBps, or set a defaultCommissionBps on the product',
+        );
       }
     }
 
@@ -165,14 +201,22 @@ export class AccessService {
       const moved = await tx.distributorAccessGrant.updateMany({
         where: { id, providerId: p.orgId, status: 'PENDING' },
         data: {
-          status: dto.decision, commissionBps, reviewedById: p.id,
-          reviewNote: dto.note, reviewedAt: new Date(),
+          status: dto.decision,
+          commissionBps,
+          reviewedById: p.id,
+          reviewNote: dto.note,
+          reviewedAt: new Date(),
         },
       });
-      if (moved.count !== 1) throw new ConflictException('This request was already handled');
+      if (moved.count !== 1)
+        throw new ConflictException('This request was already handled');
       await this.audit.record(tx, {
-        ...actorOf(p), action: `access.${dto.decision.toLowerCase()}`, entityType: 'access_grant', entityId: id,
-        before: { status: 'PENDING' }, after: { status: dto.decision, commissionBps },
+        ...actorOf(p),
+        action: `access.${dto.decision.toLowerCase()}`,
+        entityType: 'access_grant',
+        entityId: id,
+        before: { status: 'PENDING' },
+        after: { status: dto.decision, commissionBps },
       });
       return tx.distributorAccessGrant.findUniqueOrThrow({ where: { id } });
     });
@@ -180,21 +224,35 @@ export class AccessService {
   }
 
   // Provider (own grants only) or staff (any grant).
-  async revoke(actor: ProviderPrincipal | StaffPrincipal, id: string, dto: RevokeGrantDto): Promise<GrantViewDto> {
+  async revoke(
+    actor: ProviderPrincipal | StaffPrincipal,
+    id: string,
+    dto: RevokeGrantDto,
+  ): Promise<GrantViewDto> {
     const scope = actor.kind === 'provider' ? { providerId: actor.orgId } : {};
     const updated = await this.prisma.$transaction(async (tx) => {
       const moved = await tx.distributorAccessGrant.updateMany({
         where: { id, ...scope, status: 'APPROVED' },
-        data: { status: 'REVOKED', reviewNote: dto.note, reviewedAt: new Date() },
+        data: {
+          status: 'REVOKED',
+          reviewNote: dto.note,
+          reviewedAt: new Date(),
+        },
       });
       if (moved.count !== 1) await this.failTransition(tx, id, scope);
       await this.audit.record(tx, {
-        ...actorOf(actor), action: 'access.revoked', entityType: 'access_grant', entityId: id,
-        before: { status: 'APPROVED' }, after: { status: 'REVOKED', note: dto.note },
+        ...actorOf(actor),
+        action: 'access.revoked',
+        entityType: 'access_grant',
+        entityId: id,
+        before: { status: 'APPROVED' },
+        after: { status: 'REVOKED', note: dto.note },
       });
       return tx.distributorAccessGrant.findUniqueOrThrow({ where: { id } });
     });
-    return (await this.hydrate([updated], { providers: true, distributors: true }))[0];
+    return (
+      await this.hydrate([updated], { providers: true, distributors: true })
+    )[0];
   }
 
   // ── staff oversight ──
@@ -232,10 +290,19 @@ export class AccessService {
 
   // ── helpers ──
 
-  private async failTransition(tx: Tx, id: string, scope: { providerId?: string }): Promise<never> {
-    const row = await tx.distributorAccessGrant.findFirst({ where: { id, ...scope }, select: { status: true } });
+  private async failTransition(
+    tx: Tx,
+    id: string,
+    scope: { providerId?: string },
+  ): Promise<never> {
+    const row = await tx.distributorAccessGrant.findFirst({
+      where: { id, ...scope },
+      select: { status: true },
+    });
     if (!row) throw new NotFoundException('Access grant not found');
-    throw new ConflictException(`This grant is ${row.status.toLowerCase()}, not approved`);
+    throw new ConflictException(
+      `This grant is ${row.status.toLowerCase()}, not approved`,
+    );
   }
 
   private async page(
@@ -245,35 +312,64 @@ export class AccessService {
   ): Promise<Page<GrantViewDto>> {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.distributorAccessGrant.findMany({
-        where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (q.page - 1) * q.limit,
+        take: q.limit,
       }),
       this.prisma.distributorAccessGrant.count({ where }),
     ]);
-    return { total, page: q.page, limit: q.limit, items: await this.hydrate(rows, include) };
+    return {
+      total,
+      page: q.page,
+      limit: q.limit,
+      items: await this.hydrate(rows, include),
+    };
   }
 
   private async hydrate(
     grants: DistributorAccessGrant[],
     include: { providers?: boolean; distributors?: boolean },
   ): Promise<GrantViewDto[]> {
-    const products = await this.products.summaries(unique(grants.map((g) => g.productId)));
+    const products = await this.products.summaries(
+      unique(grants.map((g) => g.productId)),
+    );
     const providers = include.providers
-      ? await this.providers.getSummaries(unique(grants.map((g) => g.providerId))) : null;
+      ? await this.providers.getSummaries(
+          unique(grants.map((g) => g.providerId)),
+        )
+      : null;
     const distributors = include.distributors
-      ? await this.distributors.getSummaries(unique(grants.map((g) => g.distributorId))) : null;
+      ? await this.distributors.getSummaries(
+          unique(grants.map((g) => g.distributorId)),
+        )
+      : null;
 
     return grants.map((g) => {
       const product = products.get(g.productId);
       const provider = providers?.get(g.providerId);
       const distributor = distributors?.get(g.distributorId);
       return {
-        id: g.id, status: g.status, commissionBps: g.commissionBps, reviewNote: g.reviewNote,
-        reviewedAt: g.reviewedAt, createdAt: g.createdAt,
-        product: product ? { id: product.id, name: product.name, type: product.type } : null,
-        ...(providers && { provider: provider ? { id: provider.id, name: provider.name } : null }),
+        id: g.id,
+        status: g.status,
+        commissionBps: g.commissionBps,
+        reviewNote: g.reviewNote,
+        reviewedAt: g.reviewedAt,
+        createdAt: g.createdAt,
+        product: product
+          ? { id: product.id, name: product.name, type: product.type }
+          : null,
+        ...(providers && {
+          provider: provider ? { id: provider.id, name: provider.name } : null,
+        }),
         ...(distributors && {
           distributor: distributor
-            ? { id: distributor.id, name: distributor.name, type: distributor.type, city: distributor.city }
+            ? {
+                id: distributor.id,
+                name: distributor.name,
+                type: distributor.type,
+                city: distributor.city,
+              }
             : null,
         }),
       };

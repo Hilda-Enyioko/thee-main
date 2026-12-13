@@ -1,10 +1,20 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Env } from '../config/env';
 import type { UserStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { Principal, PrincipalKind, TokenPair, TokenPayload } from './auth.types';
+import type {
+  Principal,
+  PrincipalKind,
+  TokenPair,
+  TokenPayload,
+} from './auth.types';
 import { MeDto } from './auth.dto';
 import { PasswordService } from './password.service';
 
@@ -28,10 +38,18 @@ export class AuthService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  async login(kind: PrincipalKind, email: string, password: string): Promise<TokenPair> {
+  async login(
+    kind: PrincipalKind,
+    email: string,
+    password: string,
+  ): Promise<TokenPair> {
     const account = await this.lookup(kind, { email });
-    const ok = await this.passwords.verify(password, account?.passwordHash ?? null);
-    if (!account || !ok) throw new UnauthorizedException('Invalid email or password');
+    const ok = await this.passwords.verify(
+      password,
+      account?.passwordHash ?? null,
+    );
+    if (!account || !ok)
+      throw new UnauthorizedException('Invalid email or password');
     this.assertUsable(account);
     return this.issue(account);
   }
@@ -76,27 +94,37 @@ export class AuthService {
 
   private async load(payload: TokenPayload): Promise<Account> {
     const account = await this.lookup(payload.kind, { id: payload.sub });
-    if (!account || account.tokenVersion !== payload.tv) throw new UnauthorizedException();
+    if (!account || account.tokenVersion !== payload.tv)
+      throw new UnauthorizedException();
     this.assertUsable(account);
     return account;
   }
 
   private assertUsable(a: Account): void {
-    if (a.status === 'INVITED') throw new ForbiddenException('Accept your invitation to activate this account');
-    if (a.status !== 'ACTIVE') throw new ForbiddenException('Account is deactivated or suspended');
+    if (a.status === 'INVITED')
+      throw new ForbiddenException(
+        'Accept your invitation to activate this account',
+      );
+    if (a.status !== 'ACTIVE')
+      throw new ForbiddenException('Account is deactivated or suspended');
     const p = a.principal;
     if (p.kind !== 'staff' && p.orgStatus === 'SUSPENDED') {
       throw new ForbiddenException('This organisation is suspended');
     }
   }
 
-  private async verifyToken(token: string, typ: TokenPayload['typ']): Promise<TokenPayload> {
+  private async verifyToken(
+    token: string,
+    typ: TokenPayload['typ'],
+  ): Promise<TokenPayload> {
     try {
       const secret =
         typ === 'access'
           ? this.config.get('JWT_ACCESS_SECRET', { infer: true })
           : this.config.get('JWT_REFRESH_SECRET', { infer: true });
-      const payload = await this.jwt.verifyAsync<TokenPayload>(token, { secret });
+      const payload = await this.jwt.verifyAsync<TokenPayload>(token, {
+        secret,
+      });
       if (payload.typ !== typ) throw new Error('wrong token type');
       return payload;
     } catch {
@@ -105,9 +133,17 @@ export class AuthService {
   }
 
   private async issue(a: Account): Promise<TokenPair> {
-    const base = { sub: a.principal.id, kind: a.principal.kind, tv: a.tokenVersion };
-    const accessTtl = this.config.get('JWT_ACCESS_TTL_SECONDS', { infer: true });
-    const refreshTtl = this.config.get('JWT_REFRESH_TTL_SECONDS', { infer: true });
+    const base = {
+      sub: a.principal.id,
+      kind: a.principal.kind,
+      tv: a.tokenVersion,
+    };
+    const accessTtl = this.config.get('JWT_ACCESS_TTL_SECONDS', {
+      infer: true,
+    });
+    const refreshTtl = this.config.get('JWT_REFRESH_TTL_SECONDS', {
+      infer: true,
+    });
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(
@@ -128,7 +164,10 @@ export class AuthService {
     return { accessToken, refreshToken, expiresIn: accessTtl };
   }
 
-  private async lookup(kind: PrincipalKind, where: Lookup): Promise<Account | null> {
+  private async lookup(
+    kind: PrincipalKind,
+    where: Lookup,
+  ): Promise<Account | null> {
     if (kind === 'staff') {
       const u = await this.prisma.staffUser.findFirst({ where });
       return (
@@ -149,7 +188,13 @@ export class AuthService {
       });
       return (
         u && {
-          principal: { kind, id: u.id, role: u.role, orgId: u.providerId, orgStatus: u.provider.status },
+          principal: {
+            kind,
+            id: u.id,
+            role: u.role,
+            orgId: u.providerId,
+            orgStatus: u.provider.status,
+          },
           email: u.email,
           fullName: u.fullName,
           passwordHash: u.passwordHash,
@@ -164,7 +209,13 @@ export class AuthService {
     });
     return (
       u && {
-        principal: { kind, id: u.id, role: u.role, orgId: u.distributorId, orgStatus: u.distributor.status },
+        principal: {
+          kind,
+          id: u.id,
+          role: u.role,
+          orgId: u.distributorId,
+          orgStatus: u.distributor.status,
+        },
         email: u.email,
         fullName: u.fullName,
         passwordHash: u.passwordHash,

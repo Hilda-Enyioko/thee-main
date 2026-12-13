@@ -1,7 +1,18 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
-import type { DistributorPrincipal, ProviderPrincipal } from '../auth/auth.types';
+import type {
+  DistributorPrincipal,
+  ProviderPrincipal,
+} from '../auth/auth.types';
 import { ApiStdErrors } from '../common/swagger/api-error';
 import { TeamMemberDto } from './dto/team-view.dto';
 import { CreateTeamMemberDto } from './dto/team.dto';
@@ -21,7 +32,10 @@ export class ProviderTeamController {
   @Access({ kind: 'provider', roles: ['ADMIN'] })
   @Post()
   @ApiStdErrors(400, 409)
-  create(@CurrentPrincipal() p: ProviderPrincipal, @Body() dto: CreateTeamMemberDto): Promise<TeamMemberDto> {
+  create(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Body() dto: CreateTeamMemberDto,
+  ): Promise<TeamMemberDto> {
     return this.team.create(p, dto);
   }
 
@@ -29,7 +43,10 @@ export class ProviderTeamController {
   @Post(':id/deactivate')
   @HttpCode(200)
   @ApiStdErrors(400, 404, 409)
-  deactivate(@CurrentPrincipal() p: ProviderPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<TeamMemberDto> {
+  deactivate(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TeamMemberDto> {
     return this.team.deactivate(p, id);
   }
 
@@ -37,7 +54,10 @@ export class ProviderTeamController {
   @Post(':id/reactivate')
   @HttpCode(200)
   @ApiStdErrors(404, 409)
-  reactivate(@CurrentPrincipal() p: ProviderPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<TeamMemberDto> {
+  reactivate(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TeamMemberDto> {
     return this.team.reactivate(p, id);
   }
 }
@@ -56,7 +76,10 @@ export class DistributorTeamController {
   @Access({ kind: 'distributor', roles: ['ADMIN'] })
   @Post()
   @ApiStdErrors(400, 409)
-  create(@CurrentPrincipal() p: DistributorPrincipal, @Body() dto: CreateTeamMemberDto): Promise<TeamMemberDto> {
+  create(
+    @CurrentPrincipal() p: DistributorPrincipal,
+    @Body() dto: CreateTeamMemberDto,
+  ): Promise<TeamMemberDto> {
     return this.team.create(p, dto);
   }
 
@@ -64,7 +87,10 @@ export class DistributorTeamController {
   @Post(':id/deactivate')
   @HttpCode(200)
   @ApiStdErrors(400, 404, 409)
-  deactivate(@CurrentPrincipal() p: DistributorPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<TeamMemberDto> {
+  deactivate(
+    @CurrentPrincipal() p: DistributorPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TeamMemberDto> {
     return this.team.deactivate(p, id);
   }
 
@@ -72,7 +98,10 @@ export class DistributorTeamController {
   @Post(':id/reactivate')
   @HttpCode(200)
   @ApiStdErrors(404, 409)
-  reactivate(@CurrentPrincipal() p: DistributorPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<TeamMemberDto> {
+  reactivate(
+    @CurrentPrincipal() p: DistributorPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TeamMemberDto> {
     return this.team.reactivate(p, id);
   }
 }

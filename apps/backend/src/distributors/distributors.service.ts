@@ -1,9 +1,23 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { actorOf, AuditService } from '../audit/audit.service';
 import type { DistributorPrincipal, StaffPrincipal } from '../auth/auth.types';
 import { PasswordService } from '../auth/password.service';
-import { ReviewKycDto, ReviewListQueryDto, SubmitKycDto, UpdateProfileDto } from '../common/dto/kyc.dto';
-import { DUPLICATE_ORG_MESSAGE, isUniqueViolation } from '../common/prisma-errors';
+import {
+  ReviewKycDto,
+  ReviewListQueryDto,
+  SubmitKycDto,
+  UpdateProfileDto,
+} from '../common/dto/kyc.dto';
+import {
+  DUPLICATE_ORG_MESSAGE,
+  isUniqueViolation,
+} from '../common/prisma-errors';
 import type {
   Distributor,
   DistributorType,
@@ -14,7 +28,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { KycSubmittedDto } from '../providers/dto/provider-view.dto';
 import { SignUploadDto } from '../uploads/dto/sign-upload.dto';
 import { UploadsService, type UploadTicket } from '../uploads/uploads.service';
-import { DistributorMeDto, DistributorViewDto } from './dto/distributor-view.dto';
+import {
+  DistributorMeDto,
+  DistributorViewDto,
+} from './dto/distributor-view.dto';
 import { OnboardDistributorDto } from './dto/onboard-distributor.dto';
 
 export const toDistributorView = (d: Distributor): DistributorViewDto => ({
@@ -62,20 +79,32 @@ export class DistributorsService {
             address: dto.address,
             city: dto.city,
             users: {
-              create: { fullName: dto.admin.fullName, email: dto.admin.email, passwordHash, role: 'ADMIN' },
+              create: {
+                fullName: dto.admin.fullName,
+                email: dto.admin.email,
+                passwordHash,
+                role: 'ADMIN',
+              },
             },
           },
         });
         await this.audit.record(tx, {
-          actorType: 'SYSTEM', action: 'distributor.onboarded',
-          entityType: 'distributor', entityId: created.id,
-          after: { type: created.type, rcNumber: created.rcNumber, email: created.email },
+          actorType: 'SYSTEM',
+          action: 'distributor.onboarded',
+          entityType: 'distributor',
+          entityId: created.id,
+          after: {
+            type: created.type,
+            rcNumber: created.rcNumber,
+            email: created.email,
+          },
         });
         return created;
       });
       return toDistributorView(distributor);
     } catch (e) {
-      if (isUniqueViolation(e)) throw new ConflictException(DUPLICATE_ORG_MESSAGE);
+      if (isUniqueViolation(e))
+        throw new ConflictException(DUPLICATE_ORG_MESSAGE);
       throw e;
     }
   }
@@ -88,18 +117,32 @@ export class DistributorsService {
     const k = d.kyc[0];
     return {
       ...toDistributorView(d),
-      latestKyc: k ? { status: k.status, reviewNote: k.reviewNote, reviewedAt: k.reviewedAt } : null,
+      latestKyc: k
+        ? {
+            status: k.status,
+            reviewNote: k.reviewNote,
+            reviewedAt: k.reviewedAt,
+          }
+        : null,
     };
   }
 
-  async signUpload(p: DistributorPrincipal, dto: SignUploadDto): Promise<UploadTicket> {
+  async signUpload(
+    p: DistributorPrincipal,
+    dto: SignUploadDto,
+  ): Promise<UploadTicket> {
     if (p.orgStatus !== 'PENDING_KYC' && p.orgStatus !== 'REJECTED') {
-      throw new ConflictException('Document uploads are only open before KYC approval');
+      throw new ConflictException(
+        'Document uploads are only open before KYC approval',
+      );
     }
     return this.uploads.signKycUpload('distributor', p.orgId, dto.kind);
   }
 
-  async submitKyc(p: DistributorPrincipal, dto: SubmitKycDto): Promise<KycSubmittedDto> {
+  async submitKyc(
+    p: DistributorPrincipal,
+    dto: SubmitKycDto,
+  ): Promise<KycSubmittedDto> {
     const documents = await this.uploads.verifyKycDocuments(
       'distributor',
       p.orgId,
@@ -111,9 +154,10 @@ export class DistributorsService {
         where: { id: p.orgId, status: { in: ['PENDING_KYC', 'REJECTED'] } },
         data: { status: 'UNDER_REVIEW' },
       });
-      if (moved.count !== 1) throw new ConflictException(
-        'KYC cannot be submitted in the current status',
-      );
+      if (moved.count !== 1)
+        throw new ConflictException(
+          'KYC cannot be submitted in the current status',
+        );
       const kyc = await tx.distributorKyc.create({
         data: {
           distributorId: p.orgId,
@@ -122,16 +166,24 @@ export class DistributorsService {
         },
       });
       await this.audit.record(tx, {
-        ...actorOf(p), action: 'distributor.kyc.submitted', entityType: 'distributor', entityId: p.orgId,
+        ...actorOf(p),
+        action: 'distributor.kyc.submitted',
+        entityType: 'distributor',
+        entityId: p.orgId,
         after: { kycId: kyc.id },
       });
     });
     return { status: 'UNDER_REVIEW' as const };
   }
 
-  async updateProfile(p: DistributorPrincipal, dto: UpdateProfileDto): Promise<DistributorViewDto> {
+  async updateProfile(
+    p: DistributorPrincipal,
+    dto: UpdateProfileDto,
+  ): Promise<DistributorViewDto> {
     if (p.orgStatus !== 'APPROVED') {
-      throw new ForbiddenException('The profile can be updated once KYC is approved');
+      throw new ForbiddenException(
+        'The profile can be updated once KYC is approved',
+      );
     }
     const updated = await this.prisma.$transaction(async (tx) => {
       const row = await tx.distributor.update({
@@ -148,7 +200,10 @@ export class DistributorsService {
         },
       });
       await this.audit.record(tx, {
-        ...actorOf(p), action: 'distributor.profile.updated', entityType: 'distributor', entityId: p.orgId,
+        ...actorOf(p),
+        action: 'distributor.profile.updated',
+        entityType: 'distributor',
+        entityId: p.orgId,
         after: { fields: Object.keys(dto) },
       });
       return row;
@@ -160,58 +215,88 @@ export class DistributorsService {
     const where = { status: q.status ?? 'UNDER_REVIEW' };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.distributor.findMany({
-        where, orderBy: { createdAt: 'asc' },
-        skip: (q.page - 1) * q.limit, take: q.limit,
+        where,
+        orderBy: { createdAt: 'asc' },
+        skip: (q.page - 1) * q.limit,
+        take: q.limit,
         include: { kyc: { orderBy: { createdAt: 'desc' }, take: 1 } },
       }),
       this.prisma.distributor.count({ where }),
     ]);
     return {
-      total, page: q.page, limit: q.limit,
+      total,
+      page: q.page,
+      limit: q.limit,
       items: items.map((i) => ({
         ...toDistributorView(i),
         latestKyc: i.kyc[0]
-          ? { id: i.kyc[0].id, status: i.kyc[0].status, details: i.kyc[0].details,
-              documents: i.kyc[0].documents, submittedAt: i.kyc[0].createdAt }
+          ? {
+              id: i.kyc[0].id,
+              status: i.kyc[0].status,
+              details: i.kyc[0].details,
+              documents: i.kyc[0].documents,
+              submittedAt: i.kyc[0].createdAt,
+            }
           : null,
       })),
     };
   }
 
-  async reviewKyc(staff: StaffPrincipal, distributorId: string, dto: ReviewKycDto): Promise<DistributorViewDto> {
+  async reviewKyc(
+    staff: StaffPrincipal,
+    distributorId: string,
+    dto: ReviewKycDto,
+  ): Promise<DistributorViewDto> {
     if (dto.decision === 'REJECTED' && !dto.note?.trim()) {
       throw new BadRequestException('A note is required when rejecting');
     }
     const updated = await this.prisma.$transaction(async (tx) => {
       const kyc = await tx.distributorKyc.findFirst({
-        where: { distributorId, status: 'SUBMITTED' }, orderBy: { createdAt: 'desc' },
+        where: { distributorId, status: 'SUBMITTED' },
+        orderBy: { createdAt: 'desc' },
       });
-      if (!kyc) throw new NotFoundException('No KYC submission awaiting review');
+      if (!kyc)
+        throw new NotFoundException('No KYC submission awaiting review');
       const moved = await tx.distributor.updateMany({
-        where: { id: distributorId, status: 'UNDER_REVIEW' }, data: { status: dto.decision },
+        where: { id: distributorId, status: 'UNDER_REVIEW' },
+        data: { status: dto.decision },
       });
-      if (moved.count !== 1) throw new ConflictException('Distributor is not under review');
+      if (moved.count !== 1)
+        throw new ConflictException('Distributor is not under review');
       await tx.distributorKyc.update({
         where: { id: kyc.id },
-        data: { status: dto.decision, reviewedById: staff.id, reviewNote: dto.note, reviewedAt: new Date() },
+        data: {
+          status: dto.decision,
+          reviewedById: staff.id,
+          reviewNote: dto.note,
+          reviewedAt: new Date(),
+        },
       });
       await this.audit.record(tx, {
-        ...actorOf(staff), action: `distributor.kyc.${dto.decision.toLowerCase()}`,
-        entityType: 'distributor', entityId: distributorId,
-        before: { status: 'UNDER_REVIEW' }, after: { status: dto.decision, kycId: kyc.id },
+        ...actorOf(staff),
+        action: `distributor.kyc.${dto.decision.toLowerCase()}`,
+        entityType: 'distributor',
+        entityId: distributorId,
+        before: { status: 'UNDER_REVIEW' },
+        after: { status: dto.decision, kycId: kyc.id },
       });
       return tx.distributor.findUniqueOrThrow({ where: { id: distributorId } });
     });
     return toDistributorView(updated);
   }
 
-  async getSummaries(ids: string[]): Promise<Map<string, {
-    id: string;
-    name: string;
-    type: DistributorType;
-    city: string | null;
-    status: PartnerStatus;
-  }>> {
+  async getSummaries(ids: string[]): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        name: string;
+        type: DistributorType;
+        city: string | null;
+        status: PartnerStatus;
+      }
+    >
+  > {
     if (!ids.length) return new Map();
     const rows = await this.prisma.distributor.findMany({
       where: { id: { in: ids } },
@@ -224,12 +309,17 @@ export class DistributorsService {
         status: true,
       },
     });
-    return new Map(rows.map((r) => [r.id, {
-      id: r.id,
-      name: r.tradingName ?? r.legalName,
-      type: r.type,
-      city: r.city,
-      status: r.status,
-    }]));
+    return new Map(
+      rows.map((r) => [
+        r.id,
+        {
+          id: r.id,
+          name: r.tradingName ?? r.legalName,
+          type: r.type,
+          city: r.city,
+          status: r.status,
+        },
+      ]),
+    );
   }
 }

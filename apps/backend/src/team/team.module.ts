@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
-import { DistributorTeamController, ProviderTeamController } from './team.controller';
+import {
+  DistributorTeamController,
+  ProviderTeamController,
+} from './team.controller';
 import { TeamService } from './team.service';
 
 @Module({

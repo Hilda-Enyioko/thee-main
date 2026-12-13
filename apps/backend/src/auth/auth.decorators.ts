@@ -1,5 +1,14 @@
-import { applyDecorators, createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { ApiScope, AuthenticatedRequest, PrincipalKind } from './auth.types';
+import {
+  applyDecorators,
+  createParamDecorator,
+  ExecutionContext,
+  SetMetadata,
+} from '@nestjs/common';
+import type {
+  ApiScope,
+  AuthenticatedRequest,
+  PrincipalKind,
+} from './auth.types';
 import { ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import { ApiStdErrors } from '../common/swagger/api-error';
 
@@ -27,6 +36,7 @@ export const Access = (rule: AccessRule) =>
     ApiStdErrors(401, 403),
   );
 
-export const CurrentPrincipal = createParamDecorator((_: unknown, ctx: ExecutionContext) =>
-  ctx.switchToHttp().getRequest<AuthenticatedRequest>().principal,
+export const CurrentPrincipal = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext) =>
+    ctx.switchToHttp().getRequest<AuthenticatedRequest>().principal,
 );

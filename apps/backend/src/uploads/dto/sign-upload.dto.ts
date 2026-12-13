@@ -22,6 +22,9 @@ export class UploadTicketDto {
   @ApiProperty({ example: '2026-11-30T19:53:00.000Z' })
   expiresAt!: string;
 
-  @ApiPropertyOptional({ enum: KYC_DOCUMENT_KINDS, enumName: 'KycDocumentKind' })
+  @ApiPropertyOptional({
+    enum: KYC_DOCUMENT_KINDS,
+    enumName: 'KycDocumentKind',
+  })
   kind?: KycDocumentKind;
 }

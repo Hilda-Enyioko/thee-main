@@ -1,8 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString,
-  Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested,
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsDefined,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { IsMoney } from '../../common/dto/money';
 import { ProductStatus, ProductType } from '../../generated/prisma/client';
@@ -20,21 +35,30 @@ export class ProductTermsDto {
   @MaxLength(2000)
   summary?: string;
 
-  @ApiPropertyOptional({ type: [String], example: ['Wear and tear', 'Driving under influence'] })
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['Wear and tear', 'Driving under influence'],
+  })
   @IsArray()
   @ArrayMaxSize(50)
   @IsString({ each: true })
   @MaxLength(300, { each: true })
   exclusions: string[] = [];
 
-  @ApiPropertyOptional({ type: [String], example: ['Police report', 'Repair estimate'] })
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['Police report', 'Repair estimate'],
+  })
   @IsArray()
   @ArrayMaxSize(30)
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   claimDocuments: string[] = []; // the Phase 4 claim checklist
 
-  @ApiPropertyOptional({ example: 1000, description: 'Policy excess in basis points' })
+  @ApiPropertyOptional({
+    example: 1000,
+    description: 'Policy excess in basis points',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -55,7 +79,9 @@ export class CreateProductDto {
   type!: ProductType;
 
   @ApiProperty({ example: 'MOTOR-COMP-01' })
-  @Matches(/^[A-Z0-9][A-Z0-9_-]{1,39}$/, { message: 'code must be 2-40 chars: A-Z, 0-9, _ or -' })
+  @Matches(/^[A-Z0-9][A-Z0-9_-]{1,39}$/, {
+    message: 'code must be 2-40 chars: A-Z, 0-9, _ or -',
+  })
   code!: string;
 
   @ApiProperty({ example: 'Comprehensive Motor Insurance' })
@@ -70,7 +96,10 @@ export class CreateProductDto {
   @Type(() => ProductTermsDto)
   terms!: ProductTermsDto;
 
-  @ApiPropertyOptional({ example: 500, description: 'Default distributor share in basis points' })
+  @ApiPropertyOptional({
+    example: 500,
+    description: 'Default distributor share in basis points',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -92,7 +121,10 @@ export class UpdateProductDto {
   @Type(() => ProductTermsDto)
   terms?: ProductTermsDto;
 
-  @ApiPropertyOptional({ example: 500, description: 'Default distributor share in basis points' })
+  @ApiPropertyOptional({
+    example: 500,
+    description: 'Default distributor share in basis points',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -112,12 +144,18 @@ export class PricingRuleDto {
   @IsIn([...PRICING_KINDS])
   kind!: (typeof PRICING_KINDS)[number];
 
-  @ApiPropertyOptional({ example: '15000.00', description: 'Required when kind is FLAT' })
+  @ApiPropertyOptional({
+    example: '15000.00',
+    description: 'Required when kind is FLAT',
+  })
   @ValidateIf((o: PricingRuleDto) => o.kind === 'FLAT')
   @IsMoney()
   premium?: string;
 
-  @ApiPropertyOptional({ example: 350, description: 'Required when kind is PERCENT_OF_VALUE (basis points)' })
+  @ApiPropertyOptional({
+    example: 350,
+    description: 'Required when kind is PERCENT_OF_VALUE (basis points)',
+  })
   @ValidateIf((o: PricingRuleDto) => o.kind === 'PERCENT_OF_VALUE')
   @IsInt()
   @Min(1)
@@ -125,12 +163,16 @@ export class PricingRuleDto {
   rateBps?: number;
 
   @ApiPropertyOptional({ example: '25000.00' })
-  @ValidateIf((o: PricingRuleDto) => o.kind === 'PERCENT_OF_VALUE' && o.min !== undefined)
+  @ValidateIf(
+    (o: PricingRuleDto) => o.kind === 'PERCENT_OF_VALUE' && o.min !== undefined,
+  )
   @IsMoney()
   min?: string;
 
   @ApiPropertyOptional({ example: '500000.00' })
-  @ValidateIf((o: PricingRuleDto) => o.kind === 'PERCENT_OF_VALUE' && o.max !== undefined)
+  @ValidateIf(
+    (o: PricingRuleDto) => o.kind === 'PERCENT_OF_VALUE' && o.max !== undefined,
+  )
   @IsMoney()
   max?: string;
 }
@@ -166,7 +208,11 @@ export class SetPlanActiveDto {
 
 export class QuoteDto {
   @ApiProperty({
-    example: { vehicleCategory: 'PRIVATE', vehicleValue: '8500000.00', yearOfManufacture: 2022 },
+    example: {
+      vehicleCategory: 'PRIVATE',
+      vehicleValue: '8500000.00',
+      yearOfManufacture: 2022,
+    },
     description: 'Motor or gadget risk attributes matching the product type',
   })
   @IsObject()

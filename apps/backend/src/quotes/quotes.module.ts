@@ -7,14 +7,9 @@ import { AccessModule } from '../access/access.module';
 import { ProductsModule } from '../products/products.module';
 
 @Module({
-  imports: [
-    ApiKeysModule,
-    CustomersModule,
-    AccessModule,
-    ProductsModule,
-  ],
+  imports: [ApiKeysModule, CustomersModule, AccessModule, ProductsModule],
   providers: [QuotesService],
   controllers: [QuotesController],
-  exports: [QuotesService]
+  exports: [QuotesService],
 })
 export class QuotesModule {}

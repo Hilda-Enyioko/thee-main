@@ -1,12 +1,20 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { Prisma, Quote } from "../generated/prisma/client";
-import { CreateQuoteDto, QuoteViewDto, SellableProductDto } from "./dto/quote.dto";
-import { PrismaService } from "../prisma/prisma.service";
-import { actorOf, AuditService } from "../audit/audit.service";
-import { AccessService } from "../access/access.service";
-import { ProductsService } from "../products/products.service";
-import { CustomersService } from "../customers/customers.service";
-import { DistributorPrincipal, modeOf } from "../auth/auth.types";
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, Quote } from '../generated/prisma/client';
+import {
+  CreateQuoteDto,
+  QuoteViewDto,
+  SellableProductDto,
+} from './dto/quote.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { actorOf, AuditService } from '../audit/audit.service';
+import { AccessService } from '../access/access.service';
+import { ProductsService } from '../products/products.service';
+import { CustomersService } from '../customers/customers.service';
+import { DistributorPrincipal, modeOf } from '../auth/auth.types';
 
 const toView = (q: Quote): QuoteViewDto => ({
   id: q.id,

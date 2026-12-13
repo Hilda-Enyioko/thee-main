@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { DistributorType, GrantStatus, ProductType } from '../../generated/prisma/enums';
+import {
+  DistributorType,
+  GrantStatus,
+  ProductType,
+} from '../../generated/prisma/enums';
 
 export class GrantProductDto {
   @ApiProperty()

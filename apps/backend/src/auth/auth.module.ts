@@ -10,11 +10,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { ApiKeysModule } from '../api-keys/api-keys.module';
 
 @Module({
-  imports: [
-    ApiKeysModule,
-    NotificationsModule,
-    JwtModule.register({}),
-  ],
+  imports: [ApiKeysModule, NotificationsModule, JwtModule.register({})],
   controllers: [AuthController],
   providers: [
     AuthService,

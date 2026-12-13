@@ -17,7 +17,10 @@ export function setupSwagger(app: INestApplication): void {
       .addTag('Health')
       .build(),
     // stable, readable method names in the generated client
-    { operationIdFactory: (controller, method) => `${controller.replace(/Controller$/, '')}_${method}` },
+    {
+      operationIdFactory: (controller, method) =>
+        `${controller.replace(/Controller$/, '')}_${method}`,
+    },
   );
   SwaggerModule.setup('docs', app, doc);
 }

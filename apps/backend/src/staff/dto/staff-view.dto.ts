@@ -22,7 +22,9 @@ export class StaffViewDto {
 }
 
 export class SignedUrlDto {
-  @ApiProperty({ example: 'https://api.cloudinary.com/v1_1/demo/image/download?...' })
+  @ApiProperty({
+    example: 'https://api.cloudinary.com/v1_1/demo/image/download?...',
+  })
   url!: string;
 
   @ApiProperty({ example: '2026-11-30T19:30:00.000Z' })

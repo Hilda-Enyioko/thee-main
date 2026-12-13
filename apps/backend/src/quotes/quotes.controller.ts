@@ -5,13 +5,17 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-} from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
-import { QuotesService } from "./quotes.service";
-import { Access, CurrentPrincipal } from "../auth/auth.decorators";
-import { ApiStdErrors } from "../common/swagger/api-error";
-import { DistributorPrincipal } from "../auth/auth.types";
-import { CreateQuoteDto, QuoteViewDto, SellableProductDto } from "./dto/quote.dto";
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { QuotesService } from './quotes.service';
+import { Access, CurrentPrincipal } from '../auth/auth.decorators';
+import { ApiStdErrors } from '../common/swagger/api-error';
+import { DistributorPrincipal } from '../auth/auth.types';
+import {
+  CreateQuoteDto,
+  QuoteViewDto,
+  SellableProductDto,
+} from './dto/quote.dto';
 
 const READ = { kind: 'distributor', apiScope: 'quotes:read' } as const;
 const WRITE = { kind: 'distributor', apiScope: 'quotes:write' } as const;
