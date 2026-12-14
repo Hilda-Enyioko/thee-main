@@ -48,7 +48,7 @@ export function Card({ title, actions, children, className = '' }:
 
 const TONE: Record<string, 'ok' | 'warn' | 'bad' | 'muted' | 'info'> = {
   APPROVED: 'ok', ACTIVE: 'ok',
-  PENDING: 'warn', PENDING_KYC: 'warn', UNDER_REVIEW: 'warn', SUBMITTED: 'warn', DRAFT: 'info',
+  PENDING: 'warn', INVITED: 'warn', PENDING_KYC: 'warn', UNDER_REVIEW: 'warn', SUBMITTED: 'warn', DRAFT: 'info',
   REJECTED: 'bad', REVOKED: 'bad', SUSPENDED: 'bad', DEACTIVATED: 'bad',
   ARCHIVED: 'muted', INACTIVE: 'muted',
 };

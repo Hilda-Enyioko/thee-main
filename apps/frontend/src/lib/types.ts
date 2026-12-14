@@ -7,7 +7,7 @@ export interface Paginated<T> { total: number; page: number; limit: number; item
 
 export type OrgStatus = 'PENDING_KYC' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type DistributorType = 'DEALER_SHOP' | 'API_PARTNER';
-export type UserStatus = 'ACTIVE' | 'DEACTIVATED' | 'SUSPENDED';
+export type UserStatus = 'ACTIVE' | 'DEACTIVATED' | 'SUSPENDED' | 'INVITED';
 export type StaffRole = 'SUPER_ADMIN' | 'ADMIN' | 'KYC_REVIEWER' | 'SUPPORT';
 export type OrgRole = 'ADMIN' | 'MEMBER';
 export type KycDocKind =

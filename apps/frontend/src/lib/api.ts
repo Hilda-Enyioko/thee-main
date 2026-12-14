@@ -28,8 +28,11 @@ export const orgApi = {
     data(http.post<{ status: OrgStatus }>(`${base(k)}/kyc`, body)),
   updateProfile: (k: OrgKind, body: ProfileBody) => data(http.patch<OrgView>(`${base(k)}/profile`, body)),
   team: (k: OrgKind) => data(http.get<Member[]>(`${base(k)}/team`)),
-  addMember: (k: OrgKind, body: { fullName: string; email: string; password: string; role: OrgRole }) =>
+  // The server emails the new member an invite link; they set their own password.
+  addMember: (k: OrgKind, body: { fullName: string; email: string; role: OrgRole }) =>
     data(http.post<Member>(`${base(k)}/team`, body)),
+  resendInvite: (k: OrgKind, id: string) =>
+    data(http.post<{ status: 'INVITED' }>(`${base(k)}/team/${id}/resend-invite`)),
   deactivate: (k: OrgKind, id: string) => data(http.post<Member>(`${base(k)}/team/${id}/deactivate`)),
   reactivate: (k: OrgKind, id: string) => data(http.post<Member>(`${base(k)}/team/${id}/reactivate`)),
 };
