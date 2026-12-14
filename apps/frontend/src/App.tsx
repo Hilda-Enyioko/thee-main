@@ -8,6 +8,7 @@ import Landing from './pages/Landing';
 import Login from './pages/public/Login';
 import PortalChooser from './pages/public/PortalChooser';
 import Onboard from './pages/public/Onboard';
+import { AcceptInvite, ForgotPassword, ResetPassword } from './pages/public/PasswordPages';
 
 import Overview from './pages/org/Overview';
 import Kyc from './pages/org/Kyc';
@@ -47,6 +48,11 @@ export default function App() {
           <Route path="/provider/login" element={<Login kind="provider" />} />
           <Route path="/distributor/login" element={<Login kind="distributor" />} />
           <Route path="/staff/login" element={<Login kind="staff" />} />
+          <Route path="/provider/forgot-password" element={<ForgotPassword kind="provider" />} />
+          <Route path="/distributor/forgot-password" element={<ForgotPassword kind="distributor" />} />
+          <Route path="/staff/forgot-password" element={<ForgotPassword kind="staff" />} />
+          <Route path="/accept-invite" element={<AcceptInvite />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           <Route element={<RequireKind kind="provider" />}>
             <Route path="/provider" element={<PortalShell />}>

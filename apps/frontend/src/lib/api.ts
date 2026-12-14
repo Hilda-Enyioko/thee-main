@@ -17,6 +17,13 @@ export const authApi = {
   login: (kind: Kind, email: string, password: string) =>
     data(http.post<TokenPair>(`/auth/${kind}/login`, { email, password })),
   me: () => data(http.get<Me>('/auth/me')),
+  // Same reply whether or not the account exists.
+  forgotPassword: (kind: Kind, email: string) =>
+    data(http.post<{ message: string }>(`/auth/${kind}/forgot-password`, { email })),
+  acceptInvite: (token: string, password: string) =>
+    data(http.post<{ message: string }>('/auth/accept-invite', { token, password })),
+  resetPassword: (token: string, password: string) =>
+    data(http.post<{ message: string }>('/auth/reset-password', { token, password })),
 };
 
 // Endpoints providers and distributors share, under their own path prefix.

@@ -26,7 +26,8 @@ export default function Login({ kind }: { kind: Kind }) {
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const from = (location.state as { from?: string } | null)?.from;
+  const navState = location.state as { from?: string; notice?: string } | null;
+  const from = navState?.from;
   if (session.phase === 'ready' && session.kind) {
     return <Navigate to={from?.startsWith(`/${session.kind}`) ? from : `/${session.kind}`} replace />;
   }
@@ -57,7 +58,7 @@ export default function Login({ kind }: { kind: Kind }) {
   };
 
   const staff = kind === 'staff';
-  const notice = session.notice;
+  const notice = navState?.notice ?? session.notice;
 
   const form = (
     <div className="login-card auth-card">
@@ -83,6 +84,7 @@ export default function Login({ kind }: { kind: Kind }) {
         </label>
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
+      <p className="form-footer-link"><Link to={`/${kind}/forgot-password`}>Forgot your password?</Link></p>
 
       {staff ? (
         <p className="form-footer-link">Not staff? <Link to="/login">Partner sign in</Link></p>
