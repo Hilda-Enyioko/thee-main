@@ -4,13 +4,10 @@ import { PaymentsController } from './payments.controller';
 import { PoliciesModule } from '../policies/policies.module';
 import { PaymentsService } from './payments.service';
 import { BachsClient } from './bachs.client';
+import { PartnerWebhooksModule } from '../partner-webhooks/partner-webhooks.module';
 
 @Module({
-  imports: [
-    LedgerModule,
-    PartnerWebhooksModule,
-    PoliciesModule,
-  ],
+  imports: [LedgerModule, PartnerWebhooksModule, PoliciesModule],
   controllers: [PaymentsController],
   providers: [PaymentsService, BachsClient],
 })

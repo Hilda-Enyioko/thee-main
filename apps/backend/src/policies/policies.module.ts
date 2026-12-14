@@ -15,6 +15,7 @@ import { PoliciesController } from './policies.controller';
 import { PoliciesService } from './policies.service';
 import { IssuanceService } from './issuance.service';
 import { CertificateService } from './certificate.service';
+import { PartnerWebhooksModule } from '../partner-webhooks/partner-webhooks.module';
 
 @Module({
   imports: [

@@ -55,7 +55,9 @@ export async function createCtx(controllers: Type[] = []): Promise<Ctx> {
     .overrideProvider(NotificationsService)
     .useValue(mail)
     .compile();
-  const app = ref.createNestApplication<INestApplication<App>>();
+  const app = ref.createNestApplication<INestApplication<App>>({
+    rawBody: true,
+  });
   configureApp(app);
   await app.init();
   const prisma = app.get(PrismaService);

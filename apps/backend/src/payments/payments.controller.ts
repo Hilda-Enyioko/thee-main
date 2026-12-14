@@ -1,7 +1,28 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, type RawBodyRequest } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  type RawBodyRequest,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiExcludeEndpoint, ApiHeader } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import type { Request } from 'express';
 import { Access, CurrentPrincipal, Public } from '../auth/auth.decorators';
 import type { DistributorPrincipal } from '../auth/auth.types';
@@ -21,7 +42,12 @@ export class PaymentQueryDto {
 
 const isEvent = (v: unknown): v is BachsEvent => {
   const e = v as Partial<BachsEvent> | null;
-  return typeof e?.id === 'string' && typeof e.type === 'string' && typeof e.data === 'object' && e.data !== null;
+  return (
+    typeof e?.id === 'string' &&
+    typeof e.type === 'string' &&
+    typeof e.data === 'object' &&
+    e.data !== null
+  );
 };
 
 @Controller()
@@ -40,10 +66,15 @@ export class PaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('idempotency-key') key: string | undefined,
   ) {
-    return this.idempotency.run(`${p.orgId}:pay:${id}`, key, { id }, () => this.payments.createLink(p, id));
+    return this.idempotency.run(`${p.orgId}:pay:${id}`, key, { id }, () =>
+      this.payments.createLink(p, id),
+    );
   }
 
-  @Public() @Post('webhooks/bachs/:env') @HttpCode(200) @ApiExcludeEndpoint()
+  @Public()
+  @Post('webhooks/bachs/:env')
+  @HttpCode(200)
+  @ApiExcludeEndpoint()
   async webhook(
     @Param('env') env: string,
     @Headers('x-bachs-signature-v2') signature: string | undefined,
@@ -51,8 +82,15 @@ export class PaymentsController {
   ): Promise<{ received: true }> {
     if (env !== 'sandbox' && env !== 'live') throw new NotFoundException();
     const live = env === 'live';
-    const secret = this.config.get(live ? 'BACHS_LIVE_WEBHOOK_SECRET' : 'BACHS_SANDBOX_WEBHOOK_SECRET', { infer: true });
-    if (!secret || !req.rawBody || !verifyBachsSignature(signature, req.rawBody, secret)) {
+    const secret = this.config.get(
+      live ? 'BACHS_LIVE_WEBHOOK_SECRET' : 'BACHS_SANDBOX_WEBHOOK_SECRET',
+      { infer: true },
+    );
+    if (
+      !secret ||
+      !req.rawBody ||
+      !verifyBachsSignature(signature, req.rawBody, secret)
+    ) {
       throw new BadRequestException('Invalid signature');
     }
     const body: unknown = JSON.parse(req.rawBody.toString('utf8'));
@@ -61,13 +99,19 @@ export class PaymentsController {
     return { received: true };
   }
 
-  @Access({ kind: 'staff', roles: ['SUPER_ADMIN', 'ADMIN'] }) @Get('staff/payments')
+  @Access({ kind: 'staff', roles: ['SUPER_ADMIN', 'ADMIN'] })
+  @Get('staff/payments')
   list(@Query() q: PaymentQueryDto) {
     return this.payments.listByStatus(q.status, q.cursor);
   }
 
-  @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] }) @Post('staff/policies/:id/refunded') @HttpCode(204)
-  refunded(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RefundDto): Promise<void> {
+  @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] })
+  @Post('staff/policies/:id/refunded')
+  @HttpCode(204)
+  refunded(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RefundDto,
+  ): Promise<void> {
     return this.payments.recordRefund(id, dto.reference);
   }
 }

@@ -20,6 +20,7 @@ import { LedgerModule } from './ledger/ledger.module';
 import { PoliciesModule } from './policies/policies.module';
 import { PaymentsModule } from './payments/payments.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
+import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { IdempotencyModule } from './common/idempotency/idempotency.module';
     LedgerModule,
     PoliciesModule,
     PaymentsModule,
+    PartnerWebhooksModule,
   ],
 })
 export class AppModule {}
