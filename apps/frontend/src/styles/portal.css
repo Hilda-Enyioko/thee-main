@@ -207,3 +207,15 @@ a.ui-stat:hover { border-color: rgba(117,170,255,.5); }
   .ui-row-actions { text-align: left; }
   .ui-pager { flex-direction: column; }
 }
+
+/* Sale flow: selectable option cards (plans) */
+.sell-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.sell-option { position: relative; display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(159,194,236,.18); background: rgba(8,24,43,.6); cursor: pointer; }
+.sell-option:hover { border-color: rgba(117,170,255,.45); }
+.sell-option.selected { border-color: #2f6fed; box-shadow: 0 0 0 2px rgba(47,111,237,.3); }
+.sell-option input { position: absolute; opacity: 0; pointer-events: none; }
+.sell-option strong { color: #fff; font-size: 14px; }
+.sell-option span { color: #8ea1b9; font-size: 12px; }
+.sell-option b { color: #eef5ff; font-size: 16px; }
+.sell-step-off { opacity: .5; }
+.sell-customer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

@@ -188,6 +188,40 @@ export interface Grant {
   distributor?: { id: string; name: string; type: DistributorType; city: string | null };
 }
 
+// GET /distributors/products/:id: an approved product with its active plans.
+export interface SellablePlan {
+  id: string;
+  name: string;
+  coverAmount: string;
+  pricingRule: PricingRule;
+  installmentsOk: boolean;
+}
+
+export interface SellableProduct {
+  id: string;
+  type: ProductType;
+  code: string;
+  name: string;
+  terms: Partial<ProductTerms>;
+  plans: SellablePlan[];
+}
+
+// A distributor quote. Valid for 24 hours; each POST creates a new one.
+export interface DistributorQuote {
+  id: string;
+  productId: string;
+  planId: string;
+  customerId: string;
+  currency: 'NGN';
+  premium: string;
+  coverAmount: string;
+  durationMonths: number;
+  commissionBps: number;
+  validUntil: string;
+  expired: boolean;
+  createdAt: string;
+}
+
 export interface Customer {
   id: string; // scoped to this distributor
   fullName: string;

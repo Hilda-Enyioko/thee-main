@@ -1,6 +1,6 @@
 import { http } from './http';
 import type {
-  CatalogueItem, Customer, CursorPage, Me, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  CatalogueItem, Customer, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -76,6 +76,10 @@ export const distributorApi = {
   customers: (q: { email?: string; externalId?: string; cursor?: string; limit?: number }) =>
     data(http.get<CursorPage<Customer>>('/distributors/customers', { params: clean(q) })),
   customer: (id: string) => data(http.get<Customer>(`/distributors/customers/${id}`)),
+  sellableProduct: (id: string) => data(http.get<SellableProduct>(`/distributors/products/${id}`)),
+  createQuote: (body: { productId: string; planId: string; customerId: string; risk: MotorRisk | GadgetRisk }) =>
+    data(http.post<DistributorQuote>('/distributors/quotes', body)),
+  quote: (id: string) => data(http.get<DistributorQuote>(`/distributors/quotes/${id}`)),
 };
 
 export type ReviewTarget = 'providers' | 'distributors';
