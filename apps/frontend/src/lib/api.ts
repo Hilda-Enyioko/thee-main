@@ -1,6 +1,6 @@
 import { http } from './http';
 import type {
-  CatalogueItem, Customer, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  ApiKey, CatalogueItem, CreatedApiKey, Customer, KeyMode, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -80,6 +80,11 @@ export const distributorApi = {
   createQuote: (body: { productId: string; planId: string; customerId: string; risk: MotorRisk | GadgetRisk }) =>
     data(http.post<DistributorQuote>('/distributors/quotes', body)),
   quote: (id: string) => data(http.get<DistributorQuote>(`/distributors/quotes/${id}`)),
+  // API keys are managed here with the user's login; the dashboard never calls
+  // the API with a key.
+  apiKeys: () => data(http.get<ApiKey[]>('/distributors/api-keys')),
+  createApiKey: (mode: KeyMode) => data(http.post<CreatedApiKey>('/distributors/api-keys', { mode })),
+  revokeApiKey: (id: string) => http.post<void>(`/distributors/api-keys/${id}/revoke`).then(() => undefined),
 };
 
 export type ReviewTarget = 'providers' | 'distributors';

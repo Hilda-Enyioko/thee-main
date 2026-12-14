@@ -25,6 +25,7 @@ import MyRequests from './pages/distributor/MyRequests';
 import Customers from './pages/distributor/Customers';
 import Sell from './pages/distributor/Sell';
 import QuoteView from './pages/distributor/QuoteView';
+import ApiKeys from './pages/distributor/ApiKeys';
 
 import KycQueue from './pages/staff/KycQueue';
 import AccessGrants from './pages/staff/AccessGrants';
@@ -87,6 +88,7 @@ export default function App() {
                 <Route path="customers" element={<Customers />} />
                 <Route path="sell" element={<Sell />} />
                 <Route path="quotes/:id" element={<QuoteView />} />
+                <Route element={<RequireOrgAdmin />}><Route path="api-keys" element={<ApiKeys />} /></Route>
               </Route>
             </Route>
           </Route>

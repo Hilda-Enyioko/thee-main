@@ -222,6 +222,21 @@ export interface DistributorQuote {
   createdAt: string;
 }
 
+export type KeyMode = 'SANDBOX' | 'LIVE';
+
+export interface ApiKey {
+  id: string;
+  prefix: string;
+  mode: KeyMode;
+  scopes: string[];
+  revokedAt: string | null;
+  lastUsedAt: string | null; // can lag by up to 5 minutes
+  createdAt: string;
+}
+
+// Only the create response carries the full key, and only once.
+export interface CreatedApiKey extends ApiKey { key: string }
+
 export interface Customer {
   id: string; // scoped to this distributor
   fullName: string;
