@@ -18,6 +18,8 @@ import { CustomersModule } from './customers/customers.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PoliciesModule } from './policies/policies.module';
+import { PaymentsModule } from './payments/payments.module';
+import { IdempotencyModule } from './common/idempotency/idempotency.module';
 
 @Module({
   imports: [
@@ -40,8 +42,10 @@ import { PoliciesModule } from './policies/policies.module';
     ApiKeysModule,
     CustomersModule,
     QuotesModule,
+    IdempotencyModule,
     LedgerModule,
     PoliciesModule,
+    PaymentsModule,
   ],
 })
 export class AppModule {}
