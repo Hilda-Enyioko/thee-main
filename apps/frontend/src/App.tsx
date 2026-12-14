@@ -14,6 +14,7 @@ import Overview from './pages/org/Overview';
 import Kyc from './pages/org/Kyc';
 import Profile from './pages/org/Profile';
 import Team from './pages/org/Team';
+import Account from './pages/Account';
 
 import Products, { NewProduct } from './pages/provider/Products';
 import ProductDetail from './pages/provider/ProductDetail';
@@ -59,6 +60,7 @@ export default function App() {
               <Route index element={<Overview />} />
               <Route path="kyc" element={<Kyc />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="account" element={<Account />} />
               <Route element={<RequireOrgAdmin />}><Route path="team" element={<Team />} /></Route>
               <Route element={<RequireApproved />}>
                 <Route path="products" element={<Products />} />
@@ -74,6 +76,7 @@ export default function App() {
               <Route index element={<Overview />} />
               <Route path="kyc" element={<Kyc />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="account" element={<Account />} />
               <Route path="catalogue" element={<Catalogue />} />
               <Route element={<RequireOrgAdmin />}><Route path="team" element={<Team />} /></Route>
               <Route element={<RequireApproved />}>
@@ -87,6 +90,7 @@ export default function App() {
               <Route index element={<KycQueue />} />
               <Route path="access" element={<AccessGrants />} />
               <Route path="accounts" element={<StaffAccounts />} />
+              <Route path="account" element={<Account />} />
             </Route>
           </Route>
 

@@ -22,6 +22,9 @@ export const authApi = {
     data(http.post<{ message: string }>(`/auth/${kind}/forgot-password`, { email })),
   acceptInvite: (token: string, password: string) =>
     data(http.post<{ message: string }>('/auth/accept-invite', { token, password })),
+  // A wrong current password is a 400, so it never triggers a token refresh.
+  changePassword: (currentPassword: string, newPassword: string) =>
+    data(http.post<TokenPair>('/auth/change-password', { currentPassword, newPassword })),
   resetPassword: (token: string, password: string) =>
     data(http.post<{ message: string }>('/auth/reset-password', { token, password })),
 };

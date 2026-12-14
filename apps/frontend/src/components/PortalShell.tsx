@@ -16,6 +16,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
       { to: '/staff', label: 'KYC review', end: true },
       { to: '/staff/access', label: 'Access grants' },
       ...(staffRole === 'SUPER_ADMIN' ? [{ to: '/staff/accounts', label: 'Staff accounts' }] : []),
+      { to: '/staff/account', label: 'My account' },
     ];
   }
   const root = `/${kind}`;
@@ -31,7 +32,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
     if (approved) items.push({ to: `${root}/access`, label: 'My requests' });
   }
   if (isAdmin) items.push({ to: `${root}/team`, label: 'Team' });
-  items.push({ to: `${root}/profile`, label: 'Profile' });
+  items.push({ to: `${root}/profile`, label: 'Profile' }, { to: `${root}/account`, label: 'My account' });
   return items;
 }
 
