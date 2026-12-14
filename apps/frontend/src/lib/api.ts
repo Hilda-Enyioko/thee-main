@@ -1,6 +1,6 @@
 import { http } from './http';
 import type {
-  CatalogueItem, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  CatalogueItem, Me, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -16,6 +16,7 @@ export interface PageQuery { page?: number; limit?: number }
 export const authApi = {
   login: (kind: Kind, email: string, password: string) =>
     data(http.post<TokenPair>(`/auth/${kind}/login`, { email, password })),
+  me: () => data(http.get<Me>('/auth/me')),
 };
 
 // Endpoints providers and distributors share, under their own path prefix.

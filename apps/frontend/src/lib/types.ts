@@ -3,6 +3,16 @@
 
 export interface TokenPair { accessToken: string; refreshToken: string; expiresIn: number }
 
+// GET /auth/me. `org` is null for staff; `role` is an OrgRole or a StaffRole.
+export interface Me {
+  kind: 'staff' | 'provider' | 'distributor';
+  id: string;
+  role: string;
+  name: string;
+  email: string;
+  org: { id: string; status: OrgStatus } | null;
+}
+
 export interface Paginated<T> { total: number; page: number; limit: number; items: T[] }
 
 export type OrgStatus = 'PENDING_KYC' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
