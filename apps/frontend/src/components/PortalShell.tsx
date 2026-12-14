@@ -29,7 +29,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
   }
   if (kind === 'distributor') {
     items.push({ to: `${root}/catalogue`, label: 'Catalogue' });
-    if (approved) items.push({ to: `${root}/access`, label: 'My requests' });
+    if (approved) items.push({ to: `${root}/access`, label: 'My requests' }, { to: `${root}/customers`, label: 'Customers' });
   }
   if (isAdmin) items.push({ to: `${root}/team`, label: 'Team' });
   items.push({ to: `${root}/profile`, label: 'Profile' }, { to: `${root}/account`, label: 'My account' });

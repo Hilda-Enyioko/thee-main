@@ -22,6 +22,7 @@ import AccessInbox from './pages/provider/AccessInbox';
 
 import Catalogue from './pages/distributor/Catalogue';
 import MyRequests from './pages/distributor/MyRequests';
+import Customers from './pages/distributor/Customers';
 
 import KycQueue from './pages/staff/KycQueue';
 import AccessGrants from './pages/staff/AccessGrants';
@@ -81,6 +82,7 @@ export default function App() {
               <Route element={<RequireOrgAdmin />}><Route path="team" element={<Team />} /></Route>
               <Route element={<RequireApproved />}>
                 <Route path="access" element={<MyRequests />} />
+                <Route path="customers" element={<Customers />} />
               </Route>
             </Route>
           </Route>

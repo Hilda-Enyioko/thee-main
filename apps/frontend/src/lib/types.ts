@@ -188,6 +188,27 @@ export interface Grant {
   distributor?: { id: string; name: string; type: DistributorType; city: string | null };
 }
 
+export interface Customer {
+  id: string; // scoped to this distributor
+  fullName: string;
+  email: string;
+  phone: string | null;
+  externalId: string | null;
+  consentRecordedAt: string | null;
+  createdAt: string;
+}
+
+// Cursor pages (Phase 2 lists), not the Phase 1 page/total format.
+export interface CursorPage<T> { items: T[]; nextCursor: string | null }
+
+export interface UpsertCustomerBody {
+  email: string;
+  fullName: string;
+  phone?: string;
+  externalId?: string;
+  consent: { accepted: true; noticeVersion: string };
+}
+
 export interface CatalogueItem {
   id: string;
   type: ProductType;

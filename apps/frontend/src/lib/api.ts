@@ -1,6 +1,6 @@
 import { http } from './http';
 import type {
-  CatalogueItem, Me, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  CatalogueItem, Customer, CursorPage, Me, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -71,6 +71,11 @@ export const distributorApi = {
   requestAccess: (productId: string) => data(http.post<Grant>('/distributors/access-requests', { productId })),
   accessRequests: (q: PageQuery & { status?: GrantStatus }) =>
     data(http.get<Paginated<Grant>>('/distributors/access-requests', { params: clean(q) })),
+  // Same email updates the customer; omitted phone/externalId keep their values.
+  upsertCustomer: (body: UpsertCustomerBody) => data(http.put<Customer>('/distributors/customers', body)),
+  customers: (q: { email?: string; externalId?: string; cursor?: string; limit?: number }) =>
+    data(http.get<CursorPage<Customer>>('/distributors/customers', { params: clean(q) })),
+  customer: (id: string) => data(http.get<Customer>(`/distributors/customers/${id}`)),
 };
 
 export type ReviewTarget = 'providers' | 'distributors';
