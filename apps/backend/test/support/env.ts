@@ -14,5 +14,9 @@ Object.assign(process.env, {
   APP_URL: 'http://localhost:5173',
   MAIL_FROM: 'Thee <test@example.com>',
   CORS_ORIGINS: '',
+  BACHS_SANDBOX_API_KEY: 'sk_sandbox_test',
+  BACHS_SANDBOX_WEBHOOK_SECRET: 'whsec_test',
+  BACHS_FORCE_SANDBOX: 'true',
+  WEBHOOK_SIGNING_KEY: 'w'.repeat(40),
 });
 delete process.env.RESEND_API_KEY;

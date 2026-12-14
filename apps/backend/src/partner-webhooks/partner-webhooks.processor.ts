@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Job } from 'bullmq';
 import {
   PartnerWebhooksService,
   WEBHOOK_QUEUE,

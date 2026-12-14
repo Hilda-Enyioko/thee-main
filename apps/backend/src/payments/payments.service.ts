@@ -65,6 +65,13 @@ export class PaymentsService {
     if (policy.quoteValidUntil <= new Date())
       throw new ConflictException('The quote expired. Start a new sale');
 
+    const inReview = await this.prisma.payment.count({
+      where: { policyId, status: 'REVIEW' },
+    });
+    if (inReview > 0) {
+      throw new ConflictException('A payment for this policy is under review');
+    }
+
     let payment = await this.openPayment(policy);
     if (!payment.checkoutUrl) {
       const app = this.config
