@@ -85,6 +85,14 @@ export const staffApi = {
   grants: (q: PageQuery & { status?: GrantStatus; providerId?: string; distributorId?: string }) =>
     data(http.get<Paginated<Grant>>('/staff/distributor-access', { params: clean(q) })),
   revokeGrant: (id: string, note: string) => data(http.post<Grant>(`/staff/distributor-access/${id}/revoke`, { note })),
+  // Suspend moves APPROVED → SUSPENDED and reinstate the reverse. kind is
+  // 'provider' or 'distributor' (singular).
+  suspendOrg: (kind: OrgKind, id: string, note: string) =>
+    data(http.post<OrgView>(`/staff/organisations/${kind}/${id}/suspend`, { note })),
+  reinstateOrg: (kind: OrgKind, id: string, note?: string) =>
+    data(http.post<OrgView>(`/staff/organisations/${kind}/${id}/reinstate`, note ? { note } : {})),
+  setProviderAdapter: (id: string, adapterKey: string) =>
+    data(http.patch<{ id: string; adapterKey: string }>(`/staff/providers/${id}/adapter`, { adapterKey })),
   accounts: () => data(http.get<StaffAccount[]>('/staff/accounts')),
   createAccount: (body: { email: string; fullName: string; password: string; role: StaffRole }) =>
     data(http.post<StaffAccount>('/staff/accounts', body)),
