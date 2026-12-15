@@ -1,6 +1,7 @@
 import { http } from './http';
 import type {
-  ApiKey, CatalogueItem, CreatedApiKey, Customer, KeyMode, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  ApiKey, CatalogueItem, CreatedApiKey, Customer, KeyMode, LedgerRow, PaymentLink, PaymentStatus, Policy, PolicyAsset,
+  PolicyStatus, PublicPolicy, StaffPayment, WebhookEndpoint, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -12,6 +13,10 @@ export type OrgKind = Exclude<Kind, 'staff'>;
 const base = (k: OrgKind) => (k === 'provider' ? '/providers' : '/distributors');
 
 export interface PageQuery { page?: number; limit?: number }
+export interface PolicyQuery { status?: PolicyStatus; mode?: KeyMode; cursor?: string; limit?: number }
+
+// PDFs that need the Authorization header, so a plain link cannot fetch them.
+const blob = (url: string) => http.get<Blob>(url, { responseType: 'blob' }).then((r) => r.data);
 
 export const authApi = {
   login: (kind: Kind, email: string, password: string) =>
@@ -85,6 +90,29 @@ export const distributorApi = {
   apiKeys: () => data(http.get<ApiKey[]>('/distributors/api-keys')),
   createApiKey: (mode: KeyMode) => data(http.post<CreatedApiKey>('/distributors/api-keys', { mode })),
   revokeApiKey: (id: string) => http.post<void>(`/distributors/api-keys/${id}/revoke`).then(() => undefined),
+  // Sales and payment links need an Idempotency-Key: one per user action,
+  // reused for retries of that same action (see lib/idempotency.ts).
+  createPolicy: (body: { quoteId: string; asset: PolicyAsset }, idemKey: string) =>
+    data(http.post<Policy>('/distributors/policies', body, { headers: { 'Idempotency-Key': idemKey } })),
+  paymentLink: (policyId: string, idemKey: string) =>
+    data(http.post<PaymentLink>(`/distributors/policies/${policyId}/payment`, undefined, { headers: { 'Idempotency-Key': idemKey } })),
+  policies: (q: PolicyQuery) => data(http.get<CursorPage<Policy>>('/distributors/policies', { params: clean(q) })),
+  policy: (id: string) => data(http.get<Policy>(`/distributors/policies/${id}`)),
+  certificate: (id: string) => blob(`/distributors/policies/${id}/certificate`),
+  ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/distributors/ledger', { params: { mode } })),
+  // No endpoint reads the saved URL back; the secret comes only from these.
+  saveWebhook: (mode: KeyMode, url: string) => data(http.put<WebhookEndpoint>('/distributors/webhook', { mode, url })),
+  rotateWebhook: (mode: KeyMode) => data(http.post<WebhookEndpoint>('/distributors/webhook/rotate', { mode })),
+};
+
+export const providerPolicyApi = {
+  policies: (q: PolicyQuery) => data(http.get<CursorPage<Policy>>('/providers/policies', { params: clean(q) })),
+  certificate: (id: string) => blob(`/providers/policies/${id}/certificate`),
+  ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/providers/ledger', { params: { mode } })),
+};
+
+export const publicApi = {
+  verify: (number: string) => data(http.get<PublicPolicy>(`/public/policies/${encodeURIComponent(number)}`)),
 };
 
 export type ReviewTarget = 'providers' | 'distributors';
@@ -108,6 +136,16 @@ export const staffApi = {
   setProviderAdapter: (id: string, adapterKey: string) =>
     data(http.patch<{ id: string; adapterKey: string }>(`/staff/providers/${id}/adapter`, { adapterKey })),
   accounts: () => data(http.get<StaffAccount[]>('/staff/accounts')),
+  policies: (q: PolicyQuery) => data(http.get<CursorPage<Policy>>('/staff/policies', { params: clean(q) })),
+  retryIssue: (id: string) => http.post<void>(`/staff/policies/${id}/retry-issue`).then(() => undefined),
+  // A plain array of up to 20; the next page's cursor is the last item's id.
+  payments: (q: { status?: PaymentStatus; cursor?: string }) =>
+    data(http.get<StaffPayment[]>('/staff/payments', { params: clean(q) })),
+  recordRefund: (policyId: string, reference: string) =>
+    http.post<void>(`/staff/policies/${policyId}/refunded`, { reference }).then(() => undefined),
+  ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/staff/ledger', { params: { mode } })),
+  recordSettlement: (body: { mode: KeyMode; partyType: 'provider' | 'distributor'; partyId: string; amount: string; reference: string }) =>
+    http.post<void>('/staff/settlements', body).then(() => undefined),
   createAccount: (body: { email: string; fullName: string; password: string; role: StaffRole }) =>
     data(http.post<StaffAccount>('/staff/accounts', body)),
   setAccountStatus: (id: string, status: UserStatus) =>

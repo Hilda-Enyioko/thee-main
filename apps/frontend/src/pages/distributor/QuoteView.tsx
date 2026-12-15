@@ -5,6 +5,7 @@ import { dateTime, money, pct } from '../../lib/format';
 import { useLoad } from '../../lib/useLoad';
 import { PageHeader } from '../../components/PortalShell';
 import { Async, Banner, Card, KeyValues } from '../../components/ui';
+import SellPolicy from './SellPolicy';
 
 // One quote, addressed by id so a refresh still works (there is no quote list).
 export default function QuoteView() {
@@ -41,7 +42,7 @@ export default function QuoteView() {
             {expired ? (
               <Banner tone="warn">This quote expired on {dateTime(q.validUntil)}. Get a new quote to continue.</Banner>
             ) : (
-              <Banner tone="info">Valid until {dateTime(q.validUntil)}. Buying the policy and payment arrive in the next release.</Banner>
+              <Banner tone="info">Valid until {dateTime(q.validUntil)}. One quote makes one policy.</Banner>
             )}
             <div className="dashboard-grid two-col">
               <Card>
@@ -67,6 +68,7 @@ export default function QuoteView() {
                 ]} />
               </Card>
             </div>
+            {!expired && product.data ? <SellPolicy quote={q} type={product.data.type} customerName={customer.data?.fullName} /> : null}
           </>
         ) : null}
       </Async>

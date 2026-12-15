@@ -224,6 +224,81 @@ export interface DistributorQuote {
 
 export type KeyMode = 'SANDBOX' | 'LIVE';
 
+// ── Phase 3: policies, payments, ledger ──
+
+export type PolicyStatus = 'PENDING_PAYMENT' | 'ISSUING' | 'ACTIVE' | 'ISSUE_FAILED' | 'CANCELLED' | 'EXPIRED';
+
+// Item details sent with a sale. Only the fields for the product type.
+export interface PolicyAsset {
+  make: string;
+  model: string;
+  chassisNumber?: string;
+  registrationNumber?: string;
+  imei?: string;
+  serialNumber?: string;
+}
+
+// The policy object every policy endpoint returns.
+export interface Policy {
+  id: string;
+  number: string;
+  mode: KeyMode;
+  status: PolicyStatus;
+  productType: ProductType;
+  productName: string;
+  planName: string;
+  providerName: string;
+  distributorName: string;
+  holder: { name: string; email: string; phone: string | null };
+  asset: PolicyAsset;
+  premium: string;
+  coverAmount: string;
+  commissionBps: number;
+  durationMonths: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+}
+
+export interface PaymentLink {
+  paymentId: string;
+  checkoutUrl: string;
+  qrDataUrl: string;
+  expiresAt: string;
+}
+
+// GET /public/policies/:number. No login.
+export interface PublicPolicy {
+  number: string;
+  status: PolicyStatus;
+  isTest: boolean;
+  productType: ProductType;
+  productName: string;
+  providerName: string;
+  holder: string;
+  item: string;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'EXPIRED' | 'REVIEW' | 'REFUNDED';
+
+export interface StaffPayment {
+  id: string;
+  policyId: string;
+  status: PaymentStatus;
+  amount: string; // what was expected, not what arrived
+  chargeId: string | null;
+  paidAt: string | null;
+}
+
+export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFORM_REVENUE' | 'SUSPENSE' | 'CASH' | 'PROCESSOR_FEES';
+
+// Signed balance per account and party. See lib/ledger.ts for display rules.
+export interface LedgerRow { account: LedgerAccount; partyId: string | null; balance: string }
+
+export interface WebhookEndpoint { url: string; mode: KeyMode; secret: string }
+
 export interface ApiKey {
   id: string;
   prefix: string;
