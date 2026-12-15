@@ -226,3 +226,4 @@ a.ui-stat:hover { border-color: rgba(117,170,255,.5); }
 .pay-info { flex: 1; min-width: 240px; }
 .pay-info p { margin: 0 0 8px; }
 .ui-list { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; color: #c7d6e8; line-height: 1.6; }
+.ui-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
