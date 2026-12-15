@@ -9,6 +9,7 @@ import Login from './pages/public/Login';
 import PortalChooser from './pages/public/PortalChooser';
 import Onboard from './pages/public/Onboard';
 import { AcceptInvite, ForgotPassword, ResetPassword } from './pages/public/PasswordPages';
+import { PaymentCancelled, PaymentComplete, VerifyPolicy } from './pages/public/PublicPages';
 
 import Overview from './pages/org/Overview';
 import Kyc from './pages/org/Kyc';
@@ -60,6 +61,10 @@ export default function App() {
           <Route path="/staff/forgot-password" element={<ForgotPassword kind="staff" />} />
           <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify" element={<VerifyPolicy />} />
+          <Route path="/verify/:number" element={<VerifyPolicy />} />
+          <Route path="/payment/complete" element={<PaymentComplete />} />
+          <Route path="/payment/cancelled" element={<PaymentCancelled />} />
 
           <Route element={<RequireKind kind="provider" />}>
             <Route path="/provider" element={<PortalShell />}>
