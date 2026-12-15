@@ -164,6 +164,7 @@ function DistributorDashboard() {
         ]} />
       ) : null}
       <Card title="Selling" actions={count('APPROVED') > 0 ? <>
+        <Link className="portal-button secondary" to="/distributor/policies">Policies</Link>
         <Link className="portal-button secondary" to="/distributor/customers">Customers</Link>
         <Link className="portal-button" to="/distributor/sell">New quote</Link>
       </> : null}>
@@ -172,7 +173,7 @@ function DistributorDashboard() {
             ? 'Add a customer, pick an approved plan and get a quote from the provider. Quotes are valid for 24 hours.'
             : 'Once a provider approves your access, their products are ready to quote here.'}
           {org.type === 'API_PARTNER' ? ' Your servers can do the same through the API with an API key.' : ''}
-          {' '}Buying the policy and payment arrive in the next release.
+          {' '}Once the customer pays, the policy is issued and the certificate is ready to download.
         </p>
       </Card>
     </>
