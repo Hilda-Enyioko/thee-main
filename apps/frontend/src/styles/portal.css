@@ -219,3 +219,9 @@ a.ui-stat:hover { border-color: rgba(117,170,255,.5); }
 .sell-option b { color: #eef5ff; font-size: 16px; }
 .sell-step-off { opacity: .5; }
 .sell-customer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Payment screen */
+.pay-panel { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.pay-qr { width: 220px; height: 220px; border-radius: 14px; background: #fff; padding: 10px; flex: none; }
+.pay-info { flex: 1; min-width: 240px; }
+.pay-info p { margin: 0 0 8px; }
