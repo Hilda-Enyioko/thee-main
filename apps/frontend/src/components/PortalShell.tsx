@@ -29,7 +29,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
   }
   if (kind === 'distributor') {
     items.push({ to: `${root}/catalogue`, label: 'Catalogue' });
-    if (approved) items.push({ to: `${root}/access`, label: 'My requests' }, { to: `${root}/sell`, label: 'New quote' }, { to: `${root}/customers`, label: 'Customers' });
+    if (approved) items.push({ to: `${root}/access`, label: 'My requests' }, { to: `${root}/sell`, label: 'New quote' }, { to: `${root}/policies`, label: 'Policies' }, { to: `${root}/customers`, label: 'Customers' });
     if (approved && isAdmin && orgType === 'API_PARTNER') items.push({ to: `${root}/api-keys`, label: 'API keys' });
   }
   if (isAdmin) items.push({ to: `${root}/team`, label: 'Team' });
