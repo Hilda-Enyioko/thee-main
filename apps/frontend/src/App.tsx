@@ -36,6 +36,9 @@ import PolicyDetail from './pages/distributor/PolicyDetail';
 import KycQueue from './pages/staff/KycQueue';
 import AccessGrants from './pages/staff/AccessGrants';
 import StaffAccounts from './pages/staff/StaffAccounts';
+import StaffPolicies from './pages/staff/StaffPolicies';
+import StaffPayments from './pages/staff/StaffPayments';
+import StaffLedger from './pages/staff/StaffLedger';
 
 function NotFound() {
   return (
@@ -116,6 +119,9 @@ export default function App() {
               <Route index element={<KycQueue />} />
               <Route path="access" element={<AccessGrants />} />
               <Route path="accounts" element={<StaffAccounts />} />
+              <Route path="policies" element={<StaffPolicies />} />
+              <Route path="payments" element={<StaffPayments />} />
+              <Route path="ledger" element={<StaffLedger />} />
               <Route path="account" element={<Account />} />
             </Route>
           </Route>
