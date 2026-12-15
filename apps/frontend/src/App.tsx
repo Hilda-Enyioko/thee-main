@@ -20,6 +20,8 @@ import Account from './pages/Account';
 import Products, { NewProduct } from './pages/provider/Products';
 import ProductDetail from './pages/provider/ProductDetail';
 import AccessInbox from './pages/provider/AccessInbox';
+import ProviderPolicies from './pages/provider/Policies';
+import Balance from './pages/org/Balance';
 
 import Catalogue from './pages/distributor/Catalogue';
 import MyRequests from './pages/distributor/MyRequests';
@@ -79,6 +81,8 @@ export default function App() {
                 <Route element={<RequireOrgAdmin />}><Route path="products/new" element={<NewProduct />} /></Route>
                 <Route path="products/:id" element={<ProductDetail />} />
                 <Route path="access" element={<AccessInbox />} />
+                <Route path="policies" element={<ProviderPolicies />} />
+                <Route element={<RequireOrgAdmin />}><Route path="balance" element={<Balance />} /></Route>
               </Route>
             </Route>
           </Route>
@@ -98,6 +102,7 @@ export default function App() {
                 <Route path="quotes/:id" element={<QuoteView />} />
                 <Route path="policies" element={<Policies />} />
                 <Route path="policies/:id" element={<PolicyDetail />} />
+                <Route element={<RequireOrgAdmin />}><Route path="balance" element={<Balance />} /></Route>
                 <Route element={<RequireOrgAdmin />}>
                   <Route path="api-keys" element={<ApiKeys />} />
                   <Route path="webhooks" element={<Webhooks />} />
