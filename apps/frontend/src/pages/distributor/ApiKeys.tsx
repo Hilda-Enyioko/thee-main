@@ -34,7 +34,7 @@ export default function ApiKeys() {
     <>
       <PageHeader eyebrow="Developers" title="API keys" actions={<Button onClick={() => { setNotice(null); setCreating(true); }}>Create key</Button>} />
       <PageIntro>
-        Your servers send a key in the <code>x-api-key</code> header to add customers and get quotes. Start with a sandbox key;
+        Your servers send a key in the <code>x-api-key</code> header to add customers, quote, sell policies and create payment links. Start with a sandbox key;
         sandbox data is separate from live data. Never put a key in a website or mobile app.
       </PageIntro>
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
@@ -60,7 +60,7 @@ export default function ApiKeys() {
             </table>
           )}
         </Async>
-        <p className="ui-hint">Up to {MAX_ACTIVE} active keys per mode. “Last used” can lag by a few minutes. Every key can read the catalogue, read and write customers, and create and read quotes.</p>
+        <p className="ui-hint">Up to {MAX_ACTIVE} active keys per mode. “Last used” can lag by a few minutes. Every key can read the catalogue, read and write customers, create and read quotes, sell and read policies, and create payment links.</p>
       </Card>
 
       {creating ? (

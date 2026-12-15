@@ -28,6 +28,7 @@ import Sell from './pages/distributor/Sell';
 import QuoteView from './pages/distributor/QuoteView';
 import ApiKeys from './pages/distributor/ApiKeys';
 import Policies from './pages/distributor/Policies';
+import Webhooks from './pages/distributor/Webhooks';
 import PolicyDetail from './pages/distributor/PolicyDetail';
 
 import KycQueue from './pages/staff/KycQueue';
@@ -97,7 +98,10 @@ export default function App() {
                 <Route path="quotes/:id" element={<QuoteView />} />
                 <Route path="policies" element={<Policies />} />
                 <Route path="policies/:id" element={<PolicyDetail />} />
-                <Route element={<RequireOrgAdmin />}><Route path="api-keys" element={<ApiKeys />} /></Route>
+                <Route element={<RequireOrgAdmin />}>
+                  <Route path="api-keys" element={<ApiKeys />} />
+                  <Route path="webhooks" element={<Webhooks />} />
+                </Route>
               </Route>
             </Route>
           </Route>

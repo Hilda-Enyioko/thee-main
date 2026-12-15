@@ -30,7 +30,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
   if (kind === 'distributor') {
     items.push({ to: `${root}/catalogue`, label: 'Catalogue' });
     if (approved) items.push({ to: `${root}/access`, label: 'My requests' }, { to: `${root}/sell`, label: 'New quote' }, { to: `${root}/policies`, label: 'Policies' }, { to: `${root}/customers`, label: 'Customers' });
-    if (approved && isAdmin && orgType === 'API_PARTNER') items.push({ to: `${root}/api-keys`, label: 'API keys' });
+    if (approved && isAdmin && orgType === 'API_PARTNER') items.push({ to: `${root}/api-keys`, label: 'API keys' }, { to: `${root}/webhooks`, label: 'Webhooks' });
   }
   if (isAdmin) items.push({ to: `${root}/team`, label: 'Team' });
   items.push({ to: `${root}/profile`, label: 'Profile' }, { to: `${root}/account`, label: 'My account' });
