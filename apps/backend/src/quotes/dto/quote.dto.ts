@@ -5,10 +5,10 @@ import {
   DEVICE_CATEGORIES,
   MOTOR_CATEGORIES,
 } from '../../adapters/provider-adapter';
+import { AssetIdentifier } from '../../policies/asset';
 
 export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number];
 export type MotorCategory = (typeof MOTOR_CATEGORIES)[number];
-export type AssetIdentifier = 'IMEI' | 'SERIAL';
 
 export class CreateQuoteDto {
   @IsUUID() productId!: string;

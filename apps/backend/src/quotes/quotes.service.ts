@@ -19,7 +19,7 @@ import {
   DEVICE_CATEGORIES,
   MOTOR_CATEGORIES,
 } from '../adapters/provider-adapter';
-import type { AssetIdentifier } from './dto/quote.dto';
+import { requiredIdentifier } from '../policies/asset';
 
 const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
   list.some((x) => x === v);
@@ -33,10 +33,8 @@ const riskHints = (risk: Prisma.JsonValue) => {
   const vehicle = r.vehicleCategory;
   const deviceCategory = isOneOf(DEVICE_CATEGORIES, device) ? device : null;
   const vehicleCategory = isOneOf(MOTOR_CATEGORIES, vehicle) ? vehicle : null;
-  const identifierRequired: AssetIdentifier | null = deviceCategory
-    ? deviceCategory === 'PHONE'
-      ? 'IMEI'
-      : 'SERIAL'
+  const identifierRequired = deviceCategory
+    ? requiredIdentifier(deviceCategory)
     : null;
   return { deviceCategory, vehicleCategory, identifierRequired };
 };

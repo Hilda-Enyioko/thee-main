@@ -2,6 +2,12 @@ import { BadRequestException } from '@nestjs/common';
 import type { ProductType } from '../generated/prisma/client';
 import type { AssetDto } from './dto/policy.dto';
 
+export type AssetIdentifier = 'IMEI' | 'SERIAL';
+
+/** Phones need an IMEI. Other gadgets use a serial number, but an IMEI is also accepted. */
+export const requiredIdentifier = (deviceCategory?: string): AssetIdentifier =>
+  deviceCategory === 'PHONE' ? 'IMEI' : 'SERIAL';
+
 const validImei = (imei: string): boolean =>
   [...imei].reduce((sum, ch, i) => {
     const d = Number(ch) * (i % 2 === 0 ? 1 : 2);
@@ -36,7 +42,7 @@ export function parseAsset(type: ProductType, risk: unknown, a: AssetDto) {
       details: { ...details, imei: a.imei },
     };
   }
-  if (deviceCategory === 'PHONE')
+  if (requiredIdentifier(deviceCategory) === 'IMEI')
     throw new BadRequestException('imei is required for phones');
   if (!a.serialNumber)
     throw new BadRequestException('serialNumber or imei is required');
