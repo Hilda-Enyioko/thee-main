@@ -94,6 +94,10 @@ export class StaffService {
     const updated = await this.prisma.$transaction(async (tx) => {
       const before = await tx.staffUser.findUnique({ where: { id } });
       if (!before) throw new NotFoundException();
+      if (dto.status === 'ACTIVE' && !before.passwordHash)
+        throw new ConflictException(
+          'This account has not accepted its invitation yet',
+        );
       const row = await tx.staffUser.update({
         where: { id },
         data: { status: dto.status, tokenVersion: { increment: 1 } },

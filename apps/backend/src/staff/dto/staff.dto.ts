@@ -8,7 +8,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { NormalizedEmail } from '../../common/dto/normalized-email.decorator';
-import { StaffRole, UserStatus } from '../../generated/prisma/client';
+import { StaffRole } from '../../generated/prisma/client';
 import { KYC_ALLOWED_FORMATS } from '../../uploads/uploads.constants';
 
 export class CreateStaffDto {
@@ -27,10 +27,12 @@ export class CreateStaffDto {
   role!: StaffRole;
 }
 
+const SETTABLE = ['ACTIVE', 'DEACTIVATED', 'SUSPENDED'] as const;
+
 export class SetStaffStatusDto {
-  @ApiProperty({ enum: UserStatus, enumName: 'UserStatus' })
-  @IsEnum(UserStatus)
-  status!: UserStatus;
+  @ApiProperty({ enum: SETTABLE })
+  @IsIn([...SETTABLE])
+  status!: (typeof SETTABLE)[number];
 }
 
 export class DocumentUrlQueryDto {
