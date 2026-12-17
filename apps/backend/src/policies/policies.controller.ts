@@ -1,4 +1,3 @@
-// policies/policies.controller.ts
 import {
   Body,
   Controller,
@@ -124,6 +123,23 @@ export class PoliciesController {
   @HttpCode(204)
   retry(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.issuance.retry(id);
+  }
+
+  @Access(STAFF)
+  @Get('staff/policies/:id')
+  async staffGet(@Param('id', ParseUUIDPipe) id: string) {
+    return toPolicyView(await this.policies.getRow({ id }));
+  }
+
+  @Access({ kind: 'provider' })
+  @Get('providers/policies/:id')
+  async providerGet(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return toPolicyView(
+      await this.policies.getRow({ id, providerId: p.orgId }),
+    );
   }
 
   @Public()

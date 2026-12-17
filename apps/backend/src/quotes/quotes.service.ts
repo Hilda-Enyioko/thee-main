@@ -15,6 +15,31 @@ import { AccessService } from '../access/access.service';
 import { ProductsService } from '../products/products.service';
 import { CustomersService } from '../customers/customers.service';
 import { DistributorPrincipal, modeOf } from '../auth/auth.types';
+import {
+  DEVICE_CATEGORIES,
+  MOTOR_CATEGORIES,
+} from '../adapters/provider-adapter';
+import type { AssetIdentifier } from './dto/quote.dto';
+
+const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
+  list.some((x) => x === v);
+
+const riskHints = (risk: Prisma.JsonValue) => {
+  const r: Prisma.JsonObject =
+    typeof risk === 'object' && risk !== null && !Array.isArray(risk)
+      ? risk
+      : {};
+  const device = r.deviceCategory;
+  const vehicle = r.vehicleCategory;
+  const deviceCategory = isOneOf(DEVICE_CATEGORIES, device) ? device : null;
+  const vehicleCategory = isOneOf(MOTOR_CATEGORIES, vehicle) ? vehicle : null;
+  const identifierRequired: AssetIdentifier | null = deviceCategory
+    ? deviceCategory === 'PHONE'
+      ? 'IMEI'
+      : 'SERIAL'
+    : null;
+  return { deviceCategory, vehicleCategory, identifierRequired };
+};
 
 const toView = (q: Quote): QuoteViewDto => ({
   id: q.id,
@@ -29,6 +54,7 @@ const toView = (q: Quote): QuoteViewDto => ({
   validUntil: q.validUntil,
   expired: q.validUntil.getTime() <= Date.now(),
   createdAt: q.createdAt,
+  ...riskHints(q.risk),
 });
 
 @Injectable()

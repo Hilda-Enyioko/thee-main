@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -155,6 +156,16 @@ export class PartnerWebhooksService implements OnModuleInit {
       take: 100,
     });
     await Promise.all(rows.map((r) => this.dispatch(r.id)));
+  }
+
+  async get(distributorId: string, mode: KeyMode) {
+    const endpoint = await this.prisma.webhookEndpoint.findUnique({
+      where: { distributorId_mode: { distributorId, mode } },
+      select: { url: true, secretVersion: true },
+    });
+    if (!endpoint)
+      throw new NotFoundException('No webhook saved for this mode');
+    return { url: endpoint.url, mode, secretVersion: endpoint.secretVersion };
   }
 
   private secret(e: WebhookEndpoint): string {

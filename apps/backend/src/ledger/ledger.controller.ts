@@ -54,7 +54,7 @@ export class LedgerController {
   @Access({ kind: 'staff', roles: ['SUPER_ADMIN', 'ADMIN'] })
   @Get('staff/ledger')
   staff(@Query() q: LedgerQueryDto) {
-    return this.ledger.summary(q.mode);
+    return this.ledger.summaryWithNames(q.mode);
   }
 
   @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] })

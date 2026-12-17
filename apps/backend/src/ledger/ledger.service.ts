@@ -8,6 +8,8 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+type Named = { id: string; name: string };
+
 export interface Line {
   account: LedgerAccount;
   amount: Prisma.Decimal;
@@ -24,6 +26,14 @@ export interface Posting {
 @Injectable()
 export class LedgerService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async names(
+    ids: string[],
+    find: (ids: string[]) => Promise<Named[]>,
+  ): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    return new Map((await find(ids)).map((r) => [r.id, r.name]));
+  }
 
   async post(tx: Prisma.TransactionClient, p: Posting): Promise<boolean> {
     const lines = p.lines.filter((l) => !l.amount.isZero());
@@ -109,5 +119,51 @@ export class LedgerService {
       },
       { isolationLevel: 'Serializable' },
     );
+  }
+
+  async summaryWithNames(mode: KeyMode) {
+    const rows = await this.summary(mode);
+    const idsFor = (account: LedgerAccount): string[] => [
+      ...new Set(
+        rows.flatMap((r) =>
+          r.account === account && r.partyId ? [r.partyId] : [],
+        ),
+      ),
+    ];
+    const [providers, distributors, policies] = await Promise.all([
+      this.names(idsFor('PROVIDER_PAYABLE'), async (id) =>
+        (
+          await this.prisma.provider.findMany({
+            where: { id: { in: id } },
+            select: { id: true, legalName: true, tradingName: true },
+          })
+        ).map((r) => ({ id: r.id, name: r.tradingName ?? r.legalName })),
+      ),
+      this.names(idsFor('DISTRIBUTOR_PAYABLE'), async (id) =>
+        (
+          await this.prisma.distributor.findMany({
+            where: { id: { in: id } },
+            select: { id: true, legalName: true, tradingName: true },
+          })
+        ).map((r) => ({ id: r.id, name: r.tradingName ?? r.legalName })),
+      ),
+      this.names(idsFor('SUSPENSE'), async (id) =>
+        (
+          await this.prisma.policy.findMany({
+            where: { id: { in: id } },
+            select: { id: true, number: true },
+          })
+        ).map((r) => ({ id: r.id, name: r.number })),
+      ),
+    ]);
+    const lookup: Partial<Record<LedgerAccount, Map<string, string>>> = {
+      PROVIDER_PAYABLE: providers,
+      DISTRIBUTOR_PAYABLE: distributors,
+      SUSPENSE: policies,
+    };
+    return rows.map((r) => ({
+      ...r,
+      partyName: (r.partyId && lookup[r.account]?.get(r.partyId)) || null,
+    }));
   }
 }

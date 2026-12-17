@@ -1,6 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsObject, IsUUID } from 'class-validator';
 import { ProductType } from '../../generated/prisma/enums';
+import {
+  DEVICE_CATEGORIES,
+  MOTOR_CATEGORIES,
+} from '../../adapters/provider-adapter';
+
+export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number];
+export type MotorCategory = (typeof MOTOR_CATEGORIES)[number];
+export type AssetIdentifier = 'IMEI' | 'SERIAL';
 
 export class CreateQuoteDto {
   @IsUUID() productId!: string;
@@ -24,6 +32,14 @@ export class QuoteViewDto {
   validUntil!: Date;
   expired!: boolean;
   createdAt!: Date;
+  @ApiProperty({ enum: [...DEVICE_CATEGORIES], nullable: true })
+  deviceCategory!: DeviceCategory | null;
+
+  @ApiProperty({ enum: [...MOTOR_CATEGORIES], nullable: true })
+  vehicleCategory!: MotorCategory | null;
+
+  @ApiProperty({ enum: ['IMEI', 'SERIAL'], nullable: true })
+  identifierRequired!: AssetIdentifier | null;
 }
 
 export class SellablePlanDto {

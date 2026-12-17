@@ -1,8 +1,20 @@
-import { Controller, HttpCode, Post, Put, Body } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  Post,
+  Put,
+  Body,
+  Get,
+  Query,
+} from '@nestjs/common';
 import { PartnerWebhooksService } from './partner-webhooks.service';
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
 import { DistributorPrincipal } from '../auth/auth.types';
-import { RotateWebhookDto, SaveWebhookDto } from './dto/partner-webhook.dto';
+import {
+  RotateWebhookDto,
+  SaveWebhookDto,
+  WebhookQueryDto,
+} from './dto/partner-webhook.dto';
 
 const ADMIN = { kind: 'distributor', roles: ['ADMIN'] } as const;
 
@@ -24,5 +36,14 @@ export class PartnerWebhooksController {
     @Body() d: RotateWebhookDto,
   ) {
     return this.webhooks.rotate(p.orgId, d.mode);
+  }
+
+  @Access(ADMIN)
+  @Get()
+  read(
+    @CurrentPrincipal() p: DistributorPrincipal,
+    @Query() q: WebhookQueryDto,
+  ) {
+    return this.webhooks.get(p.orgId, q.mode);
   }
 }

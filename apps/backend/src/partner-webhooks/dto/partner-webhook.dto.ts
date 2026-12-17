@@ -1,4 +1,4 @@
-import { IsEnum, IsUrl } from 'class-validator';
+import { IsEnum, IsOptional, IsUrl } from 'class-validator';
 import { KeyMode } from '../../generated/prisma/browser';
 
 export class SaveWebhookDto {
@@ -7,4 +7,10 @@ export class SaveWebhookDto {
 }
 export class RotateWebhookDto {
   @IsEnum(KeyMode) mode!: KeyMode;
+}
+
+export class WebhookQueryDto {
+  @IsOptional()
+  @IsEnum(KeyMode)
+  mode: KeyMode = 'LIVE';
 }

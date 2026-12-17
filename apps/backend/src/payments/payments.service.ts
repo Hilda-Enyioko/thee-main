@@ -137,10 +137,13 @@ export class PaymentsService {
       where: { status, ...(cursor && { id: { lt: cursor } }) },
       orderBy: { id: 'desc' },
       take: 20,
+      include: { policy: { select: { number: true, holderName: true } } },
     });
     return rows.map((r) => ({
       id: r.id,
       policyId: r.policyId,
+      policyNumber: r.policy.number,
+      holderName: r.policy.holderName,
       status: r.status,
       amount: r.amount.toFixed(2),
       chargeId: r.chargeId,
