@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useSession } from '../../context/SessionContext';
 import { staffApi, type ReviewTarget } from '../../lib/api';
-import { errorText } from '../../lib/http';
+import { errorText, statusOf } from '../../lib/http';
 import { bytes, dateTime, label, orgName } from '../../lib/format';
 import { useAction, useLoad } from '../../lib/useLoad';
 import { KYC_DOC_LABELS } from '../../config/kyc';
@@ -21,7 +22,7 @@ export default function KycQueue() {
   return (
     <>
       <PageHeader eyebrow="Staff console" title="KYC review" />
-      <PageIntro>Oldest submissions first. Open one to view its documents, then approve it or reject it with a note the organisation will see.</PageIntro>
+      <PageIntro>Oldest submissions first. Open one to view its documents, then approve it or reject it with a note the organisation will see. Admins can also suspend or reinstate approved organisations from here.</PageIntro>
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
       <div className="ui-toolbar">
         <Tabs value={target} onChange={(t) => { setTarget(t); setPage(1); setNotice(null); }} options={[
@@ -167,6 +168,84 @@ function ReviewModal({ org, target, onClose, onDecided }:
         </Field>
       ) : null}
       {!reviewable && org.status === 'UNDER_REVIEW' ? <Banner tone="info">There is no submission waiting for a decision.</Banner> : null}
+      {!rejecting ? <OrgControls org={org} target={target} onDone={onDecided} /> : null}
     </Modal>
+  );
+}
+
+const NOT_DEPLOYED = 'This control is not available on the server yet.';
+const ADAPTER_RE = /^[a-z0-9][a-z0-9_-]{1,40}$/;
+
+// Suspend / reinstate (Admin and Super Admin) and the provider pricing adapter
+// (Super Admin only).
+function OrgControls({ org, target, onDone }: { org: OrgForReview; target: ReviewTarget; onDone: (text: string) => void }) {
+  const { viewer } = useSession();
+  const role = viewer?.role;
+  const canSuspend = role === 'SUPER_ADMIN' || role === 'ADMIN';
+  const canAdapter = role === 'SUPER_ADMIN' && target === 'providers' && org.status === 'APPROVED';
+  const kind = target === 'providers' ? 'provider' : 'distributor';
+  const [mode, setMode] = useState<'suspend' | 'reinstate' | 'adapter' | null>(null);
+  const [note, setNote] = useState('');
+  const [adapter, setAdapter] = useState('sandbox');
+  const [problem, setProblem] = useState<string | null>(null);
+  const action = useAction();
+
+  const canMove = canSuspend && (org.status === 'APPROVED' || org.status === 'SUSPENDED');
+  if (!canMove && !canAdapter) return null;
+
+  const fail = (e: unknown) => setProblem(statusOf(e) === 404 ? NOT_DEPLOYED : errorText(e));
+
+  const submit = async () => {
+    setProblem(null);
+    if (mode === 'suspend') {
+      const n = note.trim();
+      if (n.length < 3 || n.length > 500) { setProblem('Give a reason of 3 to 500 characters.'); return; }
+      await action.run(async () => {
+        try { await staffApi.suspendOrg(kind, org.id, n); onDone(`${orgName(org)} suspended.`); } catch (e) { fail(e); }
+      });
+    } else if (mode === 'reinstate') {
+      await action.run(async () => {
+        try { await staffApi.reinstateOrg(kind, org.id, note.trim() || undefined); onDone(`${orgName(org)} reinstated.`); } catch (e) { fail(e); }
+      });
+    } else if (mode === 'adapter') {
+      const key = adapter.trim();
+      if (!ADAPTER_RE.test(key)) { setProblem('Use lowercase letters, digits, - or _ (2 to 41 characters).'); return; }
+      await action.run(async () => {
+        try { await staffApi.setProviderAdapter(org.id, key); onDone(`${orgName(org)} now prices through the “${key}” adapter.`); } catch (e) { fail(e); }
+      });
+    }
+  };
+
+  return (
+    <>
+      <h3 className="ui-subhead">Organisation controls</h3>
+      {problem ? <Banner tone="error">{problem}</Banner> : null}
+      {mode === null ? (
+        <div className="portal-actions">
+          {canMove && org.status === 'APPROVED' ? <Button variant="danger" onClick={() => setMode('suspend')}>Suspend organisation</Button> : null}
+          {canMove && org.status === 'SUSPENDED' ? <Button variant="secondary" onClick={() => setMode('reinstate')}>Reinstate organisation</Button> : null}
+          {canAdapter ? <Button variant="ghost" onClick={() => setMode('adapter')}>Change pricing adapter</Button> : null}
+        </div>
+      ) : (
+        <>
+          {mode === 'adapter' ? (
+            <Field label="Adapter key" hint="The provider connection used for quotes. “sandbox” is the built-in test adapter.">
+              <input value={adapter} onChange={(e) => setAdapter(e.target.value)} maxLength={41} />
+            </Field>
+          ) : (
+            <Field label={mode === 'suspend' ? 'Reason (required, kept in the audit log)' : 'Note (optional)'}>
+              <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            </Field>
+          )}
+          {mode === 'suspend' ? <p className="ui-hint">Everyone in the organisation loses portal and API access until it is reinstated.</p> : null}
+          <div className="portal-actions">
+            <Button variant="secondary" onClick={() => { setMode(null); setProblem(null); }}>Cancel</Button>
+            <Button variant={mode === 'suspend' ? 'danger' : 'primary'} busy={action.busy} onClick={submit}>
+              {mode === 'suspend' ? 'Suspend' : mode === 'reinstate' ? 'Reinstate' : 'Save adapter'}
+            </Button>
+          </div>
+        </>
+      )}
+    </>
   );
 }

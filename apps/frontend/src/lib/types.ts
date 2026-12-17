@@ -3,11 +3,21 @@
 
 export interface TokenPair { accessToken: string; refreshToken: string; expiresIn: number }
 
+// GET /auth/me. `org` is null for staff; `role` is an OrgRole or a StaffRole.
+export interface Me {
+  kind: 'staff' | 'provider' | 'distributor';
+  id: string;
+  role: string;
+  name: string;
+  email: string;
+  org: { id: string; status: OrgStatus } | null;
+}
+
 export interface Paginated<T> { total: number; page: number; limit: number; items: T[] }
 
 export type OrgStatus = 'PENDING_KYC' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type DistributorType = 'DEALER_SHOP' | 'API_PARTNER';
-export type UserStatus = 'ACTIVE' | 'DEACTIVATED' | 'SUSPENDED';
+export type UserStatus = 'ACTIVE' | 'DEACTIVATED' | 'SUSPENDED' | 'INVITED';
 export type StaffRole = 'SUPER_ADMIN' | 'ADMIN' | 'KYC_REVIEWER' | 'SUPPORT';
 export type OrgRole = 'ADMIN' | 'MEMBER';
 export type KycDocKind =
@@ -176,6 +186,151 @@ export interface Grant {
   product: { id: string; name: string; type: ProductType };
   provider?: { id: string; name: string };
   distributor?: { id: string; name: string; type: DistributorType; city: string | null };
+}
+
+// GET /distributors/products/:id: an approved product with its active plans.
+export interface SellablePlan {
+  id: string;
+  name: string;
+  coverAmount: string;
+  pricingRule: PricingRule;
+  installmentsOk: boolean;
+}
+
+export interface SellableProduct {
+  id: string;
+  type: ProductType;
+  code: string;
+  name: string;
+  terms: Partial<ProductTerms>;
+  plans: SellablePlan[];
+}
+
+// A distributor quote. Valid for 24 hours; each POST creates a new one.
+export interface DistributorQuote {
+  id: string;
+  productId: string;
+  planId: string;
+  customerId: string;
+  currency: 'NGN';
+  premium: string;
+  coverAmount: string;
+  durationMonths: number;
+  commissionBps: number;
+  validUntil: string;
+  expired: boolean;
+  createdAt: string;
+}
+
+export type KeyMode = 'SANDBOX' | 'LIVE';
+
+// ── Phase 3: policies, payments, ledger ──
+
+export type PolicyStatus = 'PENDING_PAYMENT' | 'ISSUING' | 'ACTIVE' | 'ISSUE_FAILED' | 'CANCELLED' | 'EXPIRED';
+
+// Item details sent with a sale. Only the fields for the product type.
+export interface PolicyAsset {
+  make: string;
+  model: string;
+  chassisNumber?: string;
+  registrationNumber?: string;
+  imei?: string;
+  serialNumber?: string;
+}
+
+// The policy object every policy endpoint returns.
+export interface Policy {
+  id: string;
+  number: string;
+  mode: KeyMode;
+  status: PolicyStatus;
+  productType: ProductType;
+  productName: string;
+  planName: string;
+  providerName: string;
+  distributorName: string;
+  holder: { name: string; email: string; phone: string | null };
+  asset: PolicyAsset;
+  premium: string;
+  coverAmount: string;
+  commissionBps: number;
+  durationMonths: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+}
+
+export interface PaymentLink {
+  paymentId: string;
+  checkoutUrl: string;
+  qrDataUrl: string;
+  expiresAt: string;
+}
+
+// GET /public/policies/:number. No login.
+export interface PublicPolicy {
+  number: string;
+  status: PolicyStatus;
+  isTest: boolean;
+  productType: ProductType;
+  productName: string;
+  providerName: string;
+  holder: string;
+  item: string;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'EXPIRED' | 'REVIEW' | 'REFUNDED';
+
+export interface StaffPayment {
+  id: string;
+  policyId: string;
+  status: PaymentStatus;
+  amount: string; // what was expected, not what arrived
+  chargeId: string | null;
+  paidAt: string | null;
+}
+
+export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFORM_REVENUE' | 'SUSPENSE' | 'CASH' | 'PROCESSOR_FEES';
+
+// Signed balance per account and party. See lib/ledger.ts for display rules.
+export interface LedgerRow { account: LedgerAccount; partyId: string | null; balance: string }
+
+export interface WebhookEndpoint { url: string; mode: KeyMode; secret: string }
+
+export interface ApiKey {
+  id: string;
+  prefix: string;
+  mode: KeyMode;
+  scopes: string[];
+  revokedAt: string | null;
+  lastUsedAt: string | null; // can lag by up to 5 minutes
+  createdAt: string;
+}
+
+// Only the create response carries the full key, and only once.
+export interface CreatedApiKey extends ApiKey { key: string }
+
+export interface Customer {
+  id: string; // scoped to this distributor
+  fullName: string;
+  email: string;
+  phone: string | null;
+  externalId: string | null;
+  consentRecordedAt: string | null;
+  createdAt: string;
+}
+
+// Cursor pages (Phase 2 lists), not the Phase 1 page/total format.
+export interface CursorPage<T> { items: T[]; nextCursor: string | null }
+
+export interface UpsertCustomerBody {
+  email: string;
+  fullName: string;
+  phone?: string;
+  externalId?: string;
+  consent: { accepted: true; noticeVersion: string };
 }
 
 export interface CatalogueItem {

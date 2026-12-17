@@ -4,18 +4,21 @@ import type { ReactNode } from 'react';
 import { useSession } from '../context/SessionContext';
 import { label, orgName } from '../lib/format';
 import type { Kind } from '../lib/session';
-import type { OrgStatus } from '../lib/types';
+import type { DistributorType, OrgStatus } from '../lib/types';
 import '../components/PortalLayout.css';
 import '../styles/portal.css';
 
 interface NavItem { to: string; label: string; end?: boolean }
 
-function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, staffRole: string | null): NavItem[] {
+function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, staffRole: string | null, orgType?: DistributorType): NavItem[] {
   if (kind === 'staff') {
     return [
       { to: '/staff', label: 'KYC review', end: true },
       { to: '/staff/access', label: 'Access grants' },
+      ...(staffRole === 'SUPER_ADMIN' || staffRole === 'ADMIN' || staffRole === 'SUPPORT' ? [{ to: '/staff/policies', label: 'Policies' }] : []),
+      ...(staffRole === 'SUPER_ADMIN' || staffRole === 'ADMIN' ? [{ to: '/staff/payments', label: 'Payments' }, { to: '/staff/ledger', label: 'Ledger' }] : []),
       ...(staffRole === 'SUPER_ADMIN' ? [{ to: '/staff/accounts', label: 'Staff accounts' }] : []),
+      { to: '/staff/account', label: 'My account' },
     ];
   }
   const root = `/${kind}`;
@@ -24,14 +27,16 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
   const items: NavItem[] = [{ to: root, label: 'Overview', end: true }];
   if (needsKyc) items.push({ to: `${root}/kyc`, label: 'Verification' });
   if (kind === 'provider' && approved) {
-    items.push({ to: `${root}/products`, label: 'Products' }, { to: `${root}/access`, label: 'Access requests' });
+    items.push({ to: `${root}/products`, label: 'Products' }, { to: `${root}/access`, label: 'Access requests' }, { to: `${root}/policies`, label: 'Policies' });
   }
   if (kind === 'distributor') {
     items.push({ to: `${root}/catalogue`, label: 'Catalogue' });
-    if (approved) items.push({ to: `${root}/access`, label: 'My requests' });
+    if (approved) items.push({ to: `${root}/access`, label: 'My requests' }, { to: `${root}/sell`, label: 'New quote' }, { to: `${root}/policies`, label: 'Policies' }, { to: `${root}/customers`, label: 'Customers' });
+    if (approved && isAdmin && orgType === 'API_PARTNER') items.push({ to: `${root}/api-keys`, label: 'API keys' }, { to: `${root}/webhooks`, label: 'Webhooks' });
   }
+  if (approved && isAdmin) items.push({ to: `${root}/balance`, label: 'Balance' });
   if (isAdmin) items.push({ to: `${root}/team`, label: 'Team' });
-  items.push({ to: `${root}/profile`, label: 'Profile' });
+  items.push({ to: `${root}/profile`, label: 'Profile' }, { to: `${root}/account`, label: 'My account' });
   return items;
 }
 
@@ -47,7 +52,7 @@ export default function PortalShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   if (!kind) return null;
 
-  const items = suspended ? [] : navFor(kind, org?.status, isAdmin, viewer?.role ?? null);
+  const items = suspended ? [] : navFor(kind, org?.status, isAdmin, viewer?.role ?? null, org?.type);
   const name = kind === 'staff' ? viewer?.fullName ?? 'Staff' : org ? orgName(org) : viewer?.fullName ?? 'Your organisation';
   const sub = kind === 'staff'
     ? viewer?.role ? label(viewer.role) : KIND_LABEL.staff

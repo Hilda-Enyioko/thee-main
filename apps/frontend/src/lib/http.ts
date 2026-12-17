@@ -34,14 +34,18 @@ export function refreshAccessToken(): Promise<string> {
   return refreshing;
 }
 
+// Sign-in, refresh and the emailed-link calls never carry a session, so a 401
+// from them must not trigger a refresh. /auth/me and change-password do.
+const isPublicAuthCall = (url = '') =>
+  /^\/auth\/(refresh|accept-invite|reset-password|(staff|provider|distributor)\/(login|forgot-password))$/.test(url);
+
 type RetriableConfig = AxiosRequestConfig & { _retried?: boolean };
 
 http.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
     const config = error.config as RetriableConfig | undefined;
-    const isAuthCall = config?.url?.startsWith('/auth/');
-    if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
+    if (error.response?.status === 401 && config && !config._retried && !isPublicAuthCall(config.url)) {
       config._retried = true;
       let token: string;
       try {
