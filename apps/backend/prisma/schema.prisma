@@ -154,7 +154,7 @@ model AuthToken {
 model StaffUser {
   id           String     @id @default(uuid(7)) @db.Uuid
   email        String     @unique
-  passwordHash String     @map("password_hash")
+  passwordHash String?     @map("password_hash")
   fullName     String     @map("full_name")
   role         StaffRole
   status       UserStatus @default(ACTIVE)

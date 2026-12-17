@@ -6,6 +6,9 @@ import { StaffController } from './staff.controller';
 import { StaffService } from './staff.service';
 import { UploadsModule } from '../uploads/uploads.module';
 import { AccessModule } from '../access/access.module';
+import { AdaptersModule } from '../adapters/adapters.module';
+import { OrganisationsAdminController } from './organisations-admin.controller';
+import { OrganisationsAdminService } from './organisations-admin.service';
 
 @Module({
   imports: [
@@ -14,8 +17,9 @@ import { AccessModule } from '../access/access.module';
     DistributorsModule,
     AccessModule,
     UploadsModule,
+    AdaptersModule,
   ],
-  controllers: [StaffController],
-  providers: [StaffService],
+  controllers: [StaffController, OrganisationsAdminController],
+  providers: [StaffService, OrganisationsAdminService],
 })
 export class StaffModule {}

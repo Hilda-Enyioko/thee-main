@@ -60,6 +60,17 @@ export class ProviderTeamController {
   ): Promise<TeamMemberDto> {
     return this.team.reactivate(p, id);
   }
+
+  @Access({ kind: 'provider', roles: ['ADMIN'] })
+  @Post(':id/resend-invite')
+  @HttpCode(200)
+  @ApiStdErrors(404, 409)
+  resendInvite(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ status: 'INVITED' }> {
+    return this.team.resendInvite(p, id);
+  }
 }
 
 @ApiTags('Distributor portal')
@@ -103,5 +114,16 @@ export class DistributorTeamController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<TeamMemberDto> {
     return this.team.reactivate(p, id);
+  }
+
+  @Access({ kind: 'distributor', roles: ['ADMIN'] })
+  @Post(':id/resend-invite')
+  @HttpCode(200)
+  @ApiStdErrors(404, 409)
+  resendInvite(
+    @CurrentPrincipal() p: ProviderPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ status: 'INVITED' }> {
+    return this.team.resendInvite(p, id);
   }
 }
