@@ -22,12 +22,6 @@ export class CreateStaffDto {
   @MaxLength(120)
   fullName!: string;
 
-  @ApiProperty({ example: 'StrongPass#2026', minLength: 10 })
-  @IsString()
-  @MinLength(10)
-  @MaxLength(128)
-  password!: string;
-
   @ApiProperty({ enum: StaffRole, enumName: 'StaffRole' })
   @IsEnum(StaffRole)
   role!: StaffRole;

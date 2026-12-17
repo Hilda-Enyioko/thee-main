@@ -6,12 +6,12 @@ import {
 } from '@nestjs/common';
 import { actorOf, AuditService } from '../audit/audit.service';
 import type { StaffPrincipal } from '../auth/auth.types';
-import { PasswordService } from '../auth/password.service';
 import { isUniqueViolation } from '../common/prisma-errors';
 import type { StaffUser } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { SignedUrlDto, StaffViewDto } from './dto/staff-view.dto';
+import { CredentialsService } from '../auth/credentials.service';
 import {
   CreateStaffDto,
   DocumentUrlQueryDto,
@@ -31,16 +31,15 @@ const toView = (s: StaffUser): StaffViewDto => ({
 export class StaffService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly passwords: PasswordService,
     private readonly audit: AuditService,
     private readonly uploads: UploadsService,
+    private readonly credentials: CredentialsService,
   ) {}
 
   async create(
     actor: StaffPrincipal,
     dto: CreateStaffDto,
   ): Promise<StaffViewDto> {
-    const passwordHash = await this.passwords.hash(dto.password);
     try {
       const staff = await this.prisma.$transaction(async (tx) => {
         const s = await tx.staffUser.create({
@@ -48,24 +47,34 @@ export class StaffService {
             email: dto.email,
             fullName: dto.fullName,
             role: dto.role,
-            passwordHash,
+            status: 'INVITED',
           },
         });
         await this.audit.record(tx, {
           ...actorOf(actor),
-          action: 'staff.created',
+          action: 'staff.invited',
           entityType: 'staff',
           entityId: s.id,
           after: { role: s.role, email: s.email },
         });
         return s;
       });
+      await this.credentials.invite('staff', staff);
       return toView(staff);
     } catch (e) {
       if (isUniqueViolation(e))
         throw new ConflictException('A staff account with this email exists');
       throw e;
     }
+  }
+
+  async resendInvite(id: string): Promise<{ status: 'INVITED' }> {
+    const s = await this.prisma.staffUser.findUnique({ where: { id } });
+    if (!s) throw new NotFoundException('Staff account not found');
+    if (s.status !== 'INVITED')
+      throw new ConflictException('This invitation was already accepted');
+    await this.credentials.invite('staff', s);
+    return { status: 'INVITED' as const };
   }
 
   async list(): Promise<StaffViewDto[]> {

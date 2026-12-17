@@ -56,12 +56,22 @@ export class StaffController {
 
   @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] })
   @Post('accounts')
-  @ApiStdErrors(400, 409)
+  @ApiStdErrors(404, 409)
   create(
     @CurrentPrincipal() a: StaffPrincipal,
     @Body() dto: CreateStaffDto,
   ): Promise<StaffViewDto> {
     return this.staff.create(a, dto);
+  }
+
+  @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] })
+  @Post('accounts/:id/resend-invite')
+  @HttpCode(200)
+  @ApiStdErrors(404, 409)
+  resendInvite(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ status: 'INVITED' }> {
+    return this.staff.resendInvite(id);
   }
 
   @Access({ kind: 'staff', roles: ['SUPER_ADMIN'] })
