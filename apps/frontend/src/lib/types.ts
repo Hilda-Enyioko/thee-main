@@ -307,6 +307,8 @@ export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFO
 export interface LedgerRow { account: LedgerAccount; partyId: string | null; balance: string; partyName?: string | null }
 
 export interface WebhookEndpoint { url: string; mode: KeyMode; secret: string }
+// What GET /distributors/webhook returns: the saved URL, never the secret.
+export interface SavedWebhook { url: string; mode: KeyMode; secretVersion?: number }
 
 export interface ApiKey {
   id: string;

@@ -1,7 +1,7 @@
 import { http } from './http';
 import type {
   ApiKey, CatalogueItem, CreatedApiKey, Customer, KeyMode, LedgerRow, PaymentLink, PaymentStatus, Policy, PolicyAsset,
-  PolicyStatus, PublicPolicy, StaffPayment, WebhookEndpoint, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
+  PolicyStatus, PublicPolicy, SavedWebhook, StaffPayment, WebhookEndpoint, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
 } from './types';
@@ -101,6 +101,8 @@ export const distributorApi = {
   certificate: (id: string) => blob(`/distributors/policies/${id}/certificate`),
   ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/distributors/ledger', { params: { mode } })),
   // No endpoint reads the saved URL back; the secret comes only from these.
+  // 404 when nothing is saved for this mode.
+  webhook: (mode: KeyMode) => data(http.get<SavedWebhook>('/distributors/webhook', { params: { mode } })),
   saveWebhook: (mode: KeyMode, url: string) => data(http.put<WebhookEndpoint>('/distributors/webhook', { mode, url })),
   rotateWebhook: (mode: KeyMode) => data(http.post<WebhookEndpoint>('/distributors/webhook/rotate', { mode })),
 };

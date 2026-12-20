@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { distributorApi } from '../../lib/api';
-import { useAction } from '../../lib/useLoad';
-import type { KeyMode, WebhookEndpoint } from '../../lib/types';
+import { statusOf } from '../../lib/http';
+import { useAction, useLoad } from '../../lib/useLoad';
+import type { KeyMode, SavedWebhook, WebhookEndpoint } from '../../lib/types';
 import { PageHeader } from '../../components/PortalShell';
-import { Banner, Button, Card, Field, KeyValues, Modal, PageIntro, Tabs } from '../../components/ui';
+import { Async, Banner, Button, Card, Field, KeyValues, Modal, PageIntro, Tabs } from '../../components/ui';
 
 const EVENTS: [string, string][] = [
   ['payment.succeeded', 'policyId'],
@@ -14,12 +15,11 @@ const EVENTS: [string, string][] = [
   ['policy.issue_failed', 'policyId, number'],
 ];
 
-// One webhook URL per mode. The server cannot show the saved URL back, so the
-// form starts empty and "Rotate secret" appears only after a save this session.
+// One webhook URL per mode. The saved URL is read back; the secret is shown
+// only once, after a save or a rotation.
 export default function Webhooks() {
   const { org } = useSession();
   const [mode, setMode] = useState<KeyMode>('SANDBOX');
-  const [saved, setSaved] = useState<Partial<Record<KeyMode, string>>>({});
   const [secret, setSecret] = useState<WebhookEndpoint | null>(null);
 
   if (org?.type !== 'API_PARTNER') {
@@ -40,12 +40,7 @@ export default function Webhooks() {
       <div className="ui-toolbar">
         <Tabs value={mode} onChange={setMode} options={[{ value: 'SANDBOX', label: 'Sandbox' }, { value: 'LIVE', label: 'Live' }]} />
       </div>
-      <WebhookForm
-        key={mode}
-        mode={mode}
-        savedUrl={saved[mode]}
-        onSaved={(ep) => { setSaved((s) => ({ ...s, [ep.mode]: ep.url })); setSecret(ep); }}
-      />
+      <WebhookPanel key={mode} mode={mode} onSecret={setSecret} />
       <Card title="For your developers">
         <p>Each event is a JSON <code>POST</code> like <code>{'{ "id", "type", "createdAt", "data" }'}</code>.</p>
         <table className="portal-table">
@@ -64,7 +59,29 @@ export default function Webhooks() {
   );
 }
 
-function WebhookForm({ mode, savedUrl, onSaved }: { mode: KeyMode; savedUrl?: string; onSaved: (ep: WebhookEndpoint) => void }) {
+function WebhookPanel({ mode, onSecret }: { mode: KeyMode; onSecret: (ep: WebhookEndpoint) => void }) {
+  const current = useLoad(
+    () => distributorApi.webhook(mode).catch((e) => { if (statusOf(e) === 404) return null; throw e; }),
+    [mode],
+  );
+  const title = `${mode === 'LIVE' ? 'Live' : 'Sandbox'} endpoint`;
+  if ((current.loading && current.data === undefined) || (current.error && current.data === undefined)) {
+    return <Card title={title}><Async loading={current.loading} error={current.error} onRetry={current.reload}>{null}</Async></Card>;
+  }
+  const saved = current.data ?? null;
+  return (
+    <WebhookForm
+      key={saved?.url ?? ''}
+      title={title}
+      mode={mode}
+      saved={saved}
+      onSaved={(ep) => { current.setData((prev) => ({ ...prev, url: ep.url, mode: ep.mode })); onSecret(ep); current.reload(); }}
+    />
+  );
+}
+
+function WebhookForm({ title, mode, saved, onSaved }: { title: string; mode: KeyMode; saved: SavedWebhook | null; onSaved: (ep: WebhookEndpoint) => void }) {
+  const savedUrl = saved?.url;
   const [url, setUrl] = useState(savedUrl ?? '');
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmRotate, setConfirmRotate] = useState(false);
@@ -89,17 +106,22 @@ function WebhookForm({ mode, savedUrl, onSaved }: { mode: KeyMode; savedUrl?: st
   };
 
   return (
-    <Card title={`${mode === 'LIVE' ? 'Live' : 'Sandbox'} endpoint`}>
+    <Card title={title}>
       <form onSubmit={submit} noValidate>
         {problem || save.error || rotate.error ? <Banner tone="error">{problem ?? save.error ?? rotate.error}</Banner> : null}
-        {savedUrl ? <KeyValues rows={[['Saved this session', <code>{savedUrl}</code>]]} /> : (
-          <p className="ui-hint">For security the saved URL is not shown. Saving replaces any URL you set before.</p>
+        {savedUrl ? (
+          <KeyValues rows={[
+            ['Saved URL', <code>{savedUrl}</code>],
+            ...(saved?.secretVersion ? [['Secret version', String(saved.secretVersion)] as [string, string]] : []),
+          ]} />
+        ) : (
+          <p className="ui-hint">No endpoint saved for {mode === 'LIVE' ? 'live' : 'sandbox'} yet. Events are not sent until you add one.</p>
         )}
         <Field label="Endpoint URL" full>
           <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://partner.example.com/webhooks/thee" spellCheck={false} />
         </Field>
         <div className="portal-actions">
-          <Button type="submit" busy={save.busy}>Save endpoint</Button>
+          <Button type="submit" busy={save.busy}>{savedUrl ? 'Update endpoint' : 'Save endpoint'}</Button>
           {savedUrl ? <Button variant="secondary" onClick={() => setConfirmRotate(true)}>Rotate secret</Button> : null}
         </div>
       </form>
