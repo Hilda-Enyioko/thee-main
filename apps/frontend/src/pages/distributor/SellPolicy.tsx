@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { distributorApi } from '../../lib/api';
 import { errorText, statusOf } from '../../lib/http';
-import { money } from '../../lib/format';
+import { label, money } from '../../lib/format';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { assetRows, CHASSIS_RE, REG_RE, SERIAL_RE, validImei } from '../../lib/policy';
 import { useAction } from '../../lib/useLoad';
@@ -14,7 +14,12 @@ import { Banner, Button, Card, Field, KeyValues, Modal } from '../../components/
 export default function SellPolicy({ quote, type, customerName }: { quote: DistributorQuote; type: ProductType; customerName?: string }) {
   const motor = type === 'MOTOR';
   const [f, setF] = useState({ make: '', model: '', chassisNumber: '', registrationNumber: '', imei: '', serialNumber: '' });
-  const [idKind, setIdKind] = useState<'imei' | 'serial'>('imei');
+  // The quote says which identifier the device needs. A phone must use its
+  // IMEI; other gadgets default to a serial number but may use an IMEI.
+  const imeiOnly = quote.identifierRequired === 'IMEI';
+  const [idChoice, setIdChoice] = useState<'imei' | 'serial'>(quote.identifierRequired === 'SERIAL' ? 'serial' : 'imei');
+  const idKind = imeiOnly ? 'imei' : idChoice;
+  const device = quote.deviceCategory ? label(quote.deviceCategory).toLowerCase() : null;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [review, setReview] = useState<{ asset: PolicyAsset; key: string } | null>(null);
 
@@ -68,12 +73,25 @@ export default function SellPolicy({ quote, type, customerName }: { quote: Distr
           </>
         ) : (
           <>
-            <Field label="Identify the device by">
-              <select value={idKind} onChange={(e) => setIdKind(e.target.value as 'imei' | 'serial')}>
-                <option value="imei">IMEI (required for phones)</option>
-                <option value="serial">Serial number (laptops, tablets, other)</option>
-              </select>
-            </Field>
+            {imeiOnly ? (
+              <p className="ui-hint">This quote is for a phone, so the IMEI is required.</p>
+            ) : (
+              <Field label="Identify the device by" hint={device ? `Quoted as: ${device}` : undefined}>
+                <select value={idKind} onChange={(e) => setIdChoice(e.target.value as 'imei' | 'serial')}>
+                  {quote.identifierRequired === 'SERIAL' ? (
+                    <>
+                      <option value="serial">Serial number</option>
+                      <option value="imei">IMEI (if it has one)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="imei">IMEI (required for phones)</option>
+                      <option value="serial">Serial number (laptops, tablets, other)</option>
+                    </>
+                  )}
+                </select>
+              </Field>
+            )}
             {idKind === 'imei' ? (
               <Field label="IMEI" error={errors.imei}>
                 <input inputMode="numeric" value={f.imei} maxLength={17} onChange={(e) => setF({ ...f, imei: e.target.value })} placeholder="15 digits" />

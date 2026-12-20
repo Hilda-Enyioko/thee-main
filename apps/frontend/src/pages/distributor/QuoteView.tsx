@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { distributorApi } from '../../lib/api';
-import { dateTime, money, pct } from '../../lib/format';
+import { dateTime, label, money, pct } from '../../lib/format';
 import { useLoad } from '../../lib/useLoad';
 import { PageHeader } from '../../components/PortalShell';
 import { Async, Banner, Card, KeyValues } from '../../components/ui';
@@ -62,6 +62,8 @@ export default function QuoteView() {
                   ['Customer', customer.data ? `${customer.data.fullName} · ${customer.data.email}` : customer.loading ? '…' : '—'],
                   ['Product', product.data?.name ?? (product.loading ? '…' : '—')],
                   ['Plan', plan?.name ?? (product.loading ? '…' : '—')],
+                  ...(q.deviceCategory ? [['Device', label(q.deviceCategory)] as [string, string]] : []),
+                  ...(q.vehicleCategory ? [['Vehicle', label(q.vehicleCategory)] as [string, string]] : []),
                   ['Quoted', dateTime(q.createdAt)],
                   ['Valid until', dateTime(q.validUntil)],
                   ['Quote ID', <code>{q.id}</code>],

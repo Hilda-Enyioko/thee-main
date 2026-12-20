@@ -220,6 +220,11 @@ export interface DistributorQuote {
   validUntil: string;
   expired: boolean;
   createdAt: string;
+  // From the risk details the quote was priced on. Null on motor quotes (for
+  // the device fields) and on quotes made before the server sent them.
+  deviceCategory: string | null;
+  vehicleCategory: string | null;
+  identifierRequired: 'IMEI' | 'SERIAL' | null; // PHONE needs an IMEI; other gadgets a serial (IMEI also accepted)
 }
 
 export type KeyMode = 'SANDBOX' | 'LIVE';
