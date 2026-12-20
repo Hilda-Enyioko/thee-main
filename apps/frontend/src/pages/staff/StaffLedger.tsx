@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { staffApi } from '../../lib/api';
 import { errorText, statusOf } from '../../lib/http';
-import { money, orgName, toMoney } from '../../lib/format';
+import { money, toMoney } from '../../lib/format';
 import { displayBalance, isZero } from '../../lib/ledger';
 import { useAction, useLoad } from '../../lib/useLoad';
 import type { KeyMode, LedgerRow } from '../../lib/types';
@@ -15,15 +15,6 @@ export default function StaffLedger() {
   const superAdmin = viewer?.role === 'SUPER_ADMIN';
   const [mode, setMode] = useState<KeyMode>('LIVE');
   const ledger = useLoad(() => staffApi.ledger(mode), [mode]);
-  // Names for party ids. The ledger only carries ids; approved organisations
-  // cover everyone who can have a balance (first 50 of each).
-  const providers = useLoad(() => staffApi.kycQueue('providers', { status: 'APPROVED', limit: 50 }).catch(() => null), []);
-  const distributors = useLoad(() => staffApi.kycQueue('distributors', { status: 'APPROVED', limit: 50 }).catch(() => null), []);
-  const names = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const o of [...(providers.data?.items ?? []), ...(distributors.data?.items ?? [])]) m.set(o.id, orgName(o));
-    return m;
-  }, [providers.data, distributors.data]);
   const [settling, setSettling] = useState<LedgerRow | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -32,8 +23,8 @@ export default function StaffLedger() {
 
   const party = (r: LedgerRow) => {
     if (!r.partyId) return null;
-    if (r.account === 'SUSPENSE') return `Policy ${r.partyId.slice(0, 8)}…`;
-    return names.get(r.partyId) ?? `${r.partyId.slice(0, 8)}…`;
+    if (r.account === 'SUSPENSE') return `Policy ${r.partyName ?? `${r.partyId.slice(0, 8)}…`}`;
+    return r.partyName ?? `${r.partyId.slice(0, 8)}…`;
   };
 
   return (

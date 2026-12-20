@@ -300,7 +300,9 @@ export interface StaffPayment {
 export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFORM_REVENUE' | 'SUSPENSE' | 'CASH' | 'PROCESSOR_FEES';
 
 // Signed balance per account and party. See lib/ledger.ts for display rules.
-export interface LedgerRow { account: LedgerAccount; partyId: string | null; balance: string }
+// partyName comes only from /staff/ledger: an organisation's trading (or legal)
+// name for payables, the policy number for suspense.
+export interface LedgerRow { account: LedgerAccount; partyId: string | null; balance: string; partyName?: string | null }
 
 export interface WebhookEndpoint { url: string; mode: KeyMode; secret: string }
 
