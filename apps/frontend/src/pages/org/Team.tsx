@@ -42,7 +42,7 @@ export default function Team() {
     } catch (e) {
       const s = statusOf(e);
       if (s === 409) { setNotice(`${m.fullName} has already accepted their invite.`); team.reload(); }
-      else if (s === 404) action.setError('Resending invites is not available on the server yet. Ask them to use “Forgot password” on the sign-in page instead.');
+      else if (s === 404) { action.setError(`${m.fullName} is no longer on this team.`); team.reload(); }
       else action.setError('Could not resend the invite. Please try again.');
     }
     setPendingId(null);

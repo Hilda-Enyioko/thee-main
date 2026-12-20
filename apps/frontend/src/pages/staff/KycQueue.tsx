@@ -173,7 +173,6 @@ function ReviewModal({ org, target, onClose, onDecided }:
   );
 }
 
-const NOT_DEPLOYED = 'This control is not available on the server yet.';
 const ADAPTER_RE = /^[a-z0-9][a-z0-9_-]{1,40}$/;
 
 // Suspend / reinstate (Admin and Super Admin) and the provider pricing adapter
@@ -193,7 +192,7 @@ function OrgControls({ org, target, onDone }: { org: OrgForReview; target: Revie
   const canMove = canSuspend && (org.status === 'APPROVED' || org.status === 'SUSPENDED');
   if (!canMove && !canAdapter) return null;
 
-  const fail = (e: unknown) => setProblem(statusOf(e) === 404 ? NOT_DEPLOYED : errorText(e));
+  const fail = (e: unknown) => setProblem(statusOf(e) === 404 ? 'This organisation could not be found. Close this and refresh the queue.' : errorText(e));
 
   const submit = async () => {
     setProblem(null);
