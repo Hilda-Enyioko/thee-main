@@ -21,18 +21,30 @@ export default function StaffAccounts() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const action = useAction();
 
+  const [notice, setNotice] = useState<string | null>(null);
+
   const setStatus = async (a: StaffAccount, status: UserStatus) => {
     setBusyId(a.id);
+    setNotice(null);
     const updated = await action.run(() => staffApi.setAccountStatus(a.id, status));
     if (updated) accounts.setData((l) => l?.map((x) => (x.id === updated.id ? updated : x)));
     setBusyId(null);
   };
 
+  const resend = async (a: StaffAccount) => {
+    setBusyId(a.id);
+    setNotice(null);
+    const ok = await action.run(() => staffApi.resendStaffInvite(a.id));
+    if (ok) setNotice(`Invite sent again to ${a.email}.`);
+    setBusyId(null);
+  };
+
   return (
     <>
-      <PageHeader eyebrow="Staff console" title="Staff accounts" actions={<Button onClick={() => setAdding(true)}>Add staff</Button>} />
-      <PageIntro>Status changes take effect immediately and sign the person out. You cannot change your own status.</PageIntro>
+      <PageHeader eyebrow="Staff console" title="Staff accounts" actions={<Button onClick={() => setAdding(true)}>Invite staff</Button>} />
+      <PageIntro>New staff get an email invite and set their own password. Status changes take effect immediately and sign the person out. You cannot change your own status.</PageIntro>
       {action.error ? <Banner tone="error">{action.error}</Banner> : null}
+      {notice ? <Banner tone="ok">{notice}</Banner> : null}
       <Card>
         <Async loading={accounts.loading && !accounts.data} error={accounts.status === 403 ? 'Only Super Admins can manage staff accounts.' : accounts.error} onRetry={accounts.reload}>
           <table className="portal-table">
@@ -48,7 +60,9 @@ export default function StaffAccounts() {
                     <td><Pill value={a.status} /></td>
                     <td>{date(a.createdAt)}</td>
                     <td>
-                      {self ? <span className="ui-hint">—</span> : (
+                      {self ? <span className="ui-hint">—</span> : a.status === 'INVITED' ? (
+                        <Button variant="secondary" busy={busyId === a.id} onClick={() => resend(a)}>Resend invite</Button>
+                      ) : (
                         <select className="ui-select" value={a.status} disabled={busyId === a.id} aria-label={`Status for ${a.fullName}`}
                           onChange={(e) => setStatus(a, e.target.value as UserStatus)}>
                           <option value="ACTIVE">Active</option>
@@ -70,29 +84,28 @@ export default function StaffAccounts() {
 }
 
 function AddStaff({ onClose, onAdded }: { onClose: () => void; onAdded: (a: StaffAccount) => void }) {
-  const [f, setF] = useState({ fullName: '', email: '', password: '', role: 'KYC_REVIEWER' as StaffRole });
+  const [f, setF] = useState({ fullName: '', email: '', role: 'KYC_REVIEWER' as StaffRole });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const action = useAction();
   const submit = async () => {
     const e: Record<string, string> = {};
     if (f.fullName.trim().length < 2 || f.fullName.trim().length > 120) e.fullName = 'Enter their full name.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Enter a valid email.';
-    if (f.password.length < 10 || f.password.length > 128) e.password = 'Use 10 to 128 characters.';
     setErrors(e);
     if (Object.keys(e).length) return;
     const a = await action.run(() => staffApi.createAccount({ ...f, fullName: f.fullName.trim(), email: f.email.trim() }));
     if (a) onAdded(a);
   };
   return (
-    <Modal title="Add a staff account" onClose={onClose} footer={<>
+    <Modal title="Invite a staff member" onClose={onClose} footer={<>
       <Button variant="secondary" onClick={onClose}>Cancel</Button>
-      <Button busy={action.busy} onClick={submit}>Create account</Button>
+      <Button busy={action.busy} onClick={submit}>Send invite</Button>
     </>}>
       {action.error ? <Banner tone="error">{action.error}</Banner> : null}
+      <p className="ui-hint">They get an email with a link to set their password. The link expires, so you can resend it from this page.</p>
       <div className="portal-form-grid">
         <Field label="Full name" error={errors.fullName}><input value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} maxLength={120} /></Field>
         <Field label="Email" error={errors.email}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <Field label="Temporary password" error={errors.password} hint="At least 10 characters"><input type="text" autoComplete="off" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} maxLength={128} /></Field>
         <Field label="Role">
           <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>
             {ROLES.map((r) => <option key={r.value} value={r.value}>{r.text}</option>)}

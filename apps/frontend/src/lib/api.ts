@@ -146,8 +146,11 @@ export const staffApi = {
   ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/staff/ledger', { params: { mode } })),
   recordSettlement: (body: { mode: KeyMode; partyType: 'provider' | 'distributor'; partyId: string; amount: string; reference: string }) =>
     http.post<void>('/staff/settlements', body).then(() => undefined),
-  createAccount: (body: { email: string; fullName: string; password: string; role: StaffRole }) =>
+  // The server emails an invite link; the new staff member sets their own password.
+  createAccount: (body: { email: string; fullName: string; role: StaffRole }) =>
     data(http.post<StaffAccount>('/staff/accounts', body)),
+  resendStaffInvite: (id: string) =>
+    data(http.post<{ status: 'INVITED' }>(`/staff/accounts/${id}/resend-invite`)),
   setAccountStatus: (id: string, status: UserStatus) =>
     data(http.patch<StaffAccount>(`/staff/accounts/${id}/status`, { status })),
 };
