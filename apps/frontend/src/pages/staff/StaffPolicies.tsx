@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { staffApi } from '../../lib/api';
 import { errorText, statusOf } from '../../lib/http';
-import { date, dateTime, money, pct } from '../../lib/format';
-import { assetRows, POLICY_STATUS_TEXT } from '../../lib/policy';
 import type { Policy } from '../../lib/types';
 import { PageHeader } from '../../components/PortalShell';
 import PolicyList from '../../components/PolicyList';
-import { Banner, Button, KeyValues, Modal, PageIntro, Pill } from '../../components/ui';
+import PolicyDetailsModal from '../../components/PolicyDetailsModal';
+import { Banner, Button, PageIntro } from '../../components/ui';
 import RefundDialog from './RefundDialog';
 
 export default function StaffPolicies() {
@@ -53,31 +52,9 @@ export default function StaffPolicies() {
         )}
       />
       {open ? (
-        <Modal wide title={open.number} onClose={() => setOpen(null)} footer={<>
-          {superAdmin && open.status !== 'CANCELLED' ? <Button variant="danger" onClick={() => { setRefunding(open); setOpen(null); }}>Record refund</Button> : null}
-          <Button variant="secondary" onClick={() => setOpen(null)}>Close</Button>
-        </>}>
-          <p><Pill value={open.status} text={POLICY_STATUS_TEXT[open.status]} />{open.mode === 'SANDBOX' ? ' Sandbox' : ''}</p>
-          <div className="dashboard-grid two-col">
-            <KeyValues rows={[
-              ['Product', `${open.productName} · ${open.planName}`],
-              ['Provider', open.providerName],
-              ['Distributor', open.distributorName],
-              ['Premium', money(open.premium)],
-              ['Cover', money(open.coverAmount)],
-              ['Distributor commission', pct(open.commissionBps)],
-              ['Starts', open.startsAt ? dateTime(open.startsAt) : '—'],
-              ['Ends', open.endsAt ? date(open.endsAt) : '—'],
-              ['Policy ID', <code>{open.id}</code>],
-            ]} />
-            <KeyValues rows={[
-              ['Policyholder', open.holder.name],
-              ['Email', open.holder.email],
-              ['Phone', open.holder.phone ?? '—'],
-              ...assetRows(open.asset),
-            ]} />
-          </div>
-        </Modal>
+        <PolicyDetailsModal id={open.id} initial={open} fetcher={staffApi.policy} showProvider onClose={() => setOpen(null)}
+          footer={(p) => (superAdmin && p.status !== 'CANCELLED'
+            ? <Button variant="danger" onClick={() => { setRefunding(p); setOpen(null); }}>Record refund</Button> : null)} />
       ) : null}
       {refunding ? (
         <RefundDialog

@@ -6,6 +6,7 @@ import { useAction, useLoad } from '../../lib/useLoad';
 import type { PaymentStatus, StaffPayment } from '../../lib/types';
 import { PageHeader } from '../../components/PortalShell';
 import { Async, Banner, Button, Card, Empty, PageIntro, Pill, Tabs } from '../../components/ui';
+import PolicyDetailsModal from '../../components/PolicyDetailsModal';
 import RefundDialog from './RefundDialog';
 
 const PAGE = 20;
@@ -29,6 +30,7 @@ export default function StaffPayments() {
   const done = extra ? extra.done : (first.data?.length ?? 0) < PAGE;
   const loadMore = useAction();
   const [refunding, setRefunding] = useState<StaffPayment | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const next = async () => {
@@ -60,12 +62,13 @@ export default function StaffPayments() {
                   {items.map((p) => (
                     <tr key={p.id}>
                       <td><code>{p.id.slice(0, 8)}…</code></td>
-                      <td><code>{p.policyId.slice(0, 8)}…</code></td>
+                      <td><code>{p.policyNumber}</code><small className="ui-sub">{p.holderName}</small></td>
                       <td className="ui-num">{money(p.amount)}</td>
                       <td>{p.chargeId ? <code>{p.chargeId}</code> : '—'}</td>
                       <td>{dateTime(p.paidAt)}</td>
                       <td><Pill value={p.status} /></td>
                       <td className="ui-row-actions">
+                        <Button variant="secondary" onClick={() => setViewing(p.policyId)}>Policy</Button>
                         {superAdmin && (p.status === 'REVIEW' || p.status === 'SUCCEEDED')
                           ? <Button variant="danger" onClick={() => { setNotice(null); setRefunding(p); }}>Record refund</Button> : null}
                       </td>
@@ -82,12 +85,13 @@ export default function StaffPayments() {
       {refunding ? (
         <RefundDialog
           policyId={refunding.policyId}
-          label={`Policy ${refunding.policyId}`}
+          label={`${refunding.policyNumber} · ${refunding.holderName}`}
           amount={refunding.amount}
           onClose={() => setRefunding(null)}
-          onDone={() => { setRefunding(null); setNotice('Refund recorded.'); setMore(null); first.reload(); }}
+          onDone={() => { setRefunding(null); setNotice(`Refund recorded for ${refunding.policyNumber}.`); setMore(null); first.reload(); }}
         />
       ) : null}
+      {viewing ? <PolicyDetailsModal id={viewing} fetcher={staffApi.policy} showProvider onClose={() => setViewing(null)} /> : null}
     </>
   );
 }

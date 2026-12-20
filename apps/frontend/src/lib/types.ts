@@ -291,6 +291,8 @@ export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'EXPIRED' | 'REVIEW' | 'RE
 export interface StaffPayment {
   id: string;
   policyId: string;
+  policyNumber: string;
+  holderName: string;
   status: PaymentStatus;
   amount: string; // what was expected, not what arrived
   chargeId: string | null;

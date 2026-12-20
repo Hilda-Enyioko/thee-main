@@ -107,6 +107,7 @@ export const distributorApi = {
 
 export const providerPolicyApi = {
   policies: (q: PolicyQuery) => data(http.get<CursorPage<Policy>>('/providers/policies', { params: clean(q) })),
+  policy: (id: string) => data(http.get<Policy>(`/providers/policies/${id}`)),
   certificate: (id: string) => blob(`/providers/policies/${id}/certificate`),
   ledger: (mode: KeyMode = 'LIVE') => data(http.get<LedgerRow[]>('/providers/ledger', { params: { mode } })),
 };
@@ -137,6 +138,7 @@ export const staffApi = {
     data(http.patch<{ id: string; adapterKey: string }>(`/staff/providers/${id}/adapter`, { adapterKey })),
   accounts: () => data(http.get<StaffAccount[]>('/staff/accounts')),
   policies: (q: PolicyQuery) => data(http.get<CursorPage<Policy>>('/staff/policies', { params: clean(q) })),
+  policy: (id: string) => data(http.get<Policy>(`/staff/policies/${id}`)),
   retryIssue: (id: string) => http.post<void>(`/staff/policies/${id}/retry-issue`).then(() => undefined),
   // A plain array of up to 20; the next page's cursor is the last item's id.
   payments: (q: { status?: PaymentStatus; cursor?: string }) =>
