@@ -17,7 +17,7 @@ import {
   type StaffPrincipal,
 } from '../auth/auth.types';
 import { IdempotencyService } from '../common/idempotency/idempotency.service';
-import { toClaimView } from './claim.views';
+import { hideReview, toClaimView } from './claim.views';
 import { ClaimsService } from './claims.service';
 import {
   AddDocumentDto,
@@ -61,19 +61,20 @@ export class DistributorClaimsController {
 
   @Access(READ)
   @Get()
-  list(
+  async list(
     @CurrentPrincipal() p: DistributorPrincipal,
     @Query() q: ClaimListQueryDto,
   ) {
     const mode = p.apiKey ? modeOf(p) : (q.mode ?? 'LIVE');
-    return this.claims.list({ distributorId: p.orgId, mode }, q);
+    const page = await this.claims.list({ distributorId: p.orgId, mode }, q);
+    return { ...page, items: page.items.map(hideReview) };
   }
 
   @Access(READ)
   @Get(':id')
   async get(@CurrentPrincipal() p: DistributorPrincipal, @Id() id: string) {
-    return toClaimView(
-      await this.claims.get(this.claims.distributorScope(p), id),
+    return hideReview(
+      toClaimView(await this.claims.get(this.claims.distributorScope(p), id)),
     );
   }
 

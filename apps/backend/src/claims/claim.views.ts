@@ -2,6 +2,12 @@ import type { Claim, ClaimDocument } from '../generated/prisma/client';
 
 type Payout = { bankName: string; accountNumber: string; accountName: string };
 
+export const hideReview = <T extends object>(v: T) => ({
+  ...v,
+  aiFindings: undefined,
+  needsReview: undefined,
+});
+
 export const toClaimView = (
   c: Claim & { documents?: ClaimDocument[] },
   fullAccount = false,

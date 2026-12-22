@@ -95,7 +95,7 @@ export class ClaimsService {
             description: dto.description,
             checklist: terms.claimDocuments ?? [],
             slaHours: terms.claimSlaHours ?? 72,
-            payout: dto.payout ? { ...dto.payout } : undefined,
+            payout: { ...dto.payout },
             repairEstimate: dto.repairEstimate,
           },
         });

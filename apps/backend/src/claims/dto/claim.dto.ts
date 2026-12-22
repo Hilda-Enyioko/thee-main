@@ -3,6 +3,7 @@ import {
   Equals,
   IsBoolean,
   IsDateString,
+  IsDefined,
   IsEnum,
   IsIn,
   IsInt,
@@ -29,7 +30,7 @@ export class FileClaimDto {
   @IsUUID() policyId!: string;
   @IsDateString() incidentAt!: string;
   @IsString() @MinLength(20) @MaxLength(2000) description!: string;
-  @IsOptional() @ValidateNested() @Type(() => PayoutDto) payout?: PayoutDto;
+  @IsDefined() @ValidateNested() @Type(() => PayoutDto) payout!: PayoutDto;
   @IsOptional() @IsMoney() repairEstimate?: string;
 }
 
