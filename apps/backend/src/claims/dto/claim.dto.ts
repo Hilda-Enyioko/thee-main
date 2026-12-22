@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  Equals,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsIn,
@@ -22,6 +24,7 @@ export class PayoutDto {
   @Matches(/^\d{10}$/) accountNumber!: string;
   @IsString() @MinLength(2) @MaxLength(120) accountName!: string;
 }
+
 export class FileClaimDto {
   @IsUUID() policyId!: string;
   @IsDateString() incidentAt!: string;
@@ -29,23 +32,36 @@ export class FileClaimDto {
   @IsOptional() @ValidateNested() @Type(() => PayoutDto) payout?: PayoutDto;
   @IsOptional() @IsMoney() repairEstimate?: string;
 }
+
 export class AddDocumentDto {
   @IsString() @MaxLength(200) item!: string;
   @IsString() @MaxLength(300) publicId!: string;
 }
+
 export class DecideClaimDto {
   @IsIn(['APPROVED', 'DECLINED']) decision!: 'APPROVED' | 'DECLINED';
   @IsOptional() @IsMoney() amount?: string;
   @IsOptional() @IsString() @MaxLength(1000) note?: string;
 }
+
 export class RepairShopDto {
   @IsString() @MinLength(2) @MaxLength(120) name!: string;
   @IsString() @MinLength(5) @MaxLength(300) address!: string;
 }
-export class SettleClaimDto {
-  @IsString() @MaxLength(300) receiptPublicId!: string;
+
+export class FundClaimDto {
+  @IsMoney() amount!: string;
   @IsString() @MinLength(4) @MaxLength(100) reference!: string;
 }
+
+export class PayClaimDto {
+  @IsString() @MaxLength(300) receiptPublicId!: string;
+  @IsString() @MinLength(4) @MaxLength(100) reference!: string;
+  /** Staff checked the account name, or the shop's details, before paying. */
+  @Equals(true) payeeVerified!: boolean;
+  @IsOptional() @IsBoolean() repairConfirmed?: boolean;
+}
+
 export class ClaimListQueryDto {
   @IsOptional() @IsEnum(ClaimStatus) status?: ClaimStatus;
   @IsOptional() @IsEnum(KeyMode) mode?: KeyMode;

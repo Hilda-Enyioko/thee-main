@@ -8,7 +8,12 @@ import { PartnerWebhooksModule } from '../partner-webhooks/partner-webhooks.modu
 import { AutomationModule } from '../automation/automation.module';
 
 @Module({
-  imports: [AutomationModule, LedgerModule, PartnerWebhooksModule, PoliciesModule],
+  imports: [
+    AutomationModule,
+    LedgerModule,
+    PartnerWebhooksModule,
+    PoliciesModule,
+  ],
   controllers: [PaymentsController],
   providers: [PaymentsService, BachsClient],
 })

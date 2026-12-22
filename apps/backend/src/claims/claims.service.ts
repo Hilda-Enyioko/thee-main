@@ -27,14 +27,11 @@ import type {
   ClaimListQueryDto,
   DecideClaimDto,
   FileClaimDto,
-  RepairShopDto,
-  SettleClaimDto,
 } from './dto/claim.dto';
 
 export const CLAIMS_QUEUE = 'claims';
 const MAX_DOCUMENTS = 10;
 const DOCS = (id: string) => `claims/${id}/docs`;
-const RECEIPT = (id: string) => `claims/${id}/receipt`;
 type Scope = Prisma.ClaimWhereInput;
 
 @Injectable()
@@ -186,6 +183,14 @@ export class ClaimsService {
       submittedAt: now,
       slaDueAt: new Date(now.getTime() + claim.slaHours * 3_600_000),
     });
+    if (row.payout) {
+      const { accountNumber } = row.payout as { accountNumber: string };
+      await this.notifier.notify(
+        row,
+        ['holder'],
+        `A claim was filed with payout account ending ${accountNumber.slice(-4)}. Contact us if this is not yours.`,
+      );
+    }
     // If this enqueue is lost, the claims sweep picks the claim up again.
     await this.queue.add(
       'check',
@@ -230,7 +235,7 @@ export class ClaimsService {
             tx.claim.aggregate({
               where: {
                 policyId: claim.policyId,
-                status: { in: ['APPROVED', 'SETTLED'] },
+                status: { in: ['APPROVED', 'FUNDED', 'SETTLED'] },
               },
               _sum: { approvedAmount: true },
             }),
@@ -257,59 +262,19 @@ export class ClaimsService {
       ['distributor', 'holder'],
       `Claim ${row.number} was ${dto.decision.toLowerCase()}.${dto.note ? `\n${dto.note}` : ''}`,
     );
-    return toClaimView(row, true);
-  }
-
-  async redirectToRepair(p: ProviderPrincipal, id: string, dto: RepairShopDto) {
-    const claim = await this.get(this.providerScope(p), id);
-    this.expect(claim, 'APPROVED');
-    const policy = await this.policies.getRow({ id: claim.policyId });
-    if (policy.productType !== 'GADGET')
-      throw new ConflictException('Repair redirect is for gadget claims');
-    const row = await this.move(p, id, 'APPROVED', { repairShop: { ...dto } });
-    await this.notifier.notify(
-      row,
-      ['distributor', 'holder'],
-      `Take your device to ${dto.name}, ${dto.address}. Quote claim ${row.number}.`,
-    );
-    return toClaimView(row, true);
-  }
-
-  async signReceipt(p: ProviderPrincipal, id: string) {
-    this.expect(await this.get(this.providerScope(p), id), 'APPROVED');
-    return this.uploads.signClaimUpload(RECEIPT(id));
-  }
-
-  async settle(p: ProviderPrincipal, id: string, dto: SettleClaimDto) {
-    const claim = await this.get(this.providerScope(p), id);
-    this.expect(claim, 'APPROVED');
-    if (!claim.payout && !claim.repairShop) {
-      throw new ConflictException(
-        'There is no payout account or repair shop on this claim',
+    if (approve) {
+      await this.notifier.notify(
+        row,
+        ['provider'],
+        `Send NGN ${row.approvedAmount!.toFixed(2)} to TheeInsurance, quoting ${row.number}.`,
+      );
+      await this.notifier.notify(
+        row,
+        ['staff'],
+        `Claim ${row.number} is approved and awaiting funds.`,
       );
     }
-    const file = await this.uploads.verifyClaimFile(
-      RECEIPT(id),
-      dto.receiptPublicId,
-    );
-    const row = await this.move(p, id, 'APPROVED', {
-      status: 'SETTLED',
-      receiptId: dto.receiptPublicId,
-      receiptFormat: file.format,
-      settlementRef: dto.reference,
-      settledAt: new Date(),
-    });
-    await this.notifier.notify(
-      row,
-      ['distributor', 'holder'],
-      `Claim ${row.number} has been settled. The receipt is attached.`,
-      {
-        publicId: dto.receiptPublicId,
-        format: file.format,
-        filename: `${row.number}-receipt.${file.format}`,
-      },
-    );
-    return toClaimView(row, true);
+    return toClaimView(row);
   }
 
   async fileUrl(

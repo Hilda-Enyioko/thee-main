@@ -12,7 +12,15 @@ export class ReconciliationService {
   /** Read-only: reports problems, never "fixes" money. */
   async run(): Promise<void> {
     const since = new Date(Date.now() - 48 * 3_600_000);
-    const [unbalanced, paid, review, failed, silent] = await Promise.all([
+    const [
+      unbalanced,
+      paid,
+      review,
+      failed,
+      silent,
+      staleApproved,
+      staleFunded,
+    ] = await Promise.all([
       this.prisma.ledgerEntry.groupBy({
         by: ['transactionId'],
         where: { transaction: { createdAt: { gte: since } } },
@@ -31,6 +39,12 @@ export class ReconciliationService {
       this.prisma.payment.count({
         where: { status: 'PENDING', expiresAt: { lt: since } },
       }),
+      this.prisma.claim.count({
+        where: { status: 'APPROVED', mode: 'LIVE', decidedAt: { lt: since } },
+      }),
+      this.prisma.claim.count({
+        where: { status: 'FUNDED', mode: 'LIVE', fundedAt: { lt: since } },
+      }),
     ]);
     const booked = await this.prisma.ledgerTransaction.count({
       where: { reference: { in: paid.map((x) => `charge:${x.chargeId}`) } },
@@ -41,6 +55,8 @@ export class ReconciliationService {
       ['Payments awaiting review', review],
       ['Failed issuances', failed],
       ['Payments with no webhook after 48h', silent],
+      ['Approved claims not funded after 48h', staleApproved],
+      ['Funded claims not paid after 48h', staleFunded],
     ] as const;
     const lines = issues
       .filter(([, n]) => n > 0)

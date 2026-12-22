@@ -1,4 +1,3 @@
-// claims/claims.controller.ts
 import {
   Body,
   Controller,
@@ -25,8 +24,6 @@ import {
   ClaimListQueryDto,
   DecideClaimDto,
   FileClaimDto,
-  RepairShopDto,
-  SettleClaimDto,
 } from './dto/claim.dto';
 
 const READ = { kind: 'distributor', apiScope: 'claims:read' } as const;
@@ -141,17 +138,13 @@ export class ProviderClaimsController {
     return this.claims.list(
       { ...this.claims.providerScope(p), mode: q.mode ?? 'LIVE' },
       q,
-      true,
     );
   }
 
   @Access(PROVIDER)
   @Get(':id')
   async get(@CurrentPrincipal() p: ProviderPrincipal, @Id() id: string) {
-    return toClaimView(
-      await this.claims.get(this.claims.providerScope(p), id),
-      true,
-    );
+    return toClaimView(await this.claims.get(this.claims.providerScope(p), id));
   }
 
   @Access(PROVIDER_ADMIN)
@@ -163,35 +156,6 @@ export class ProviderClaimsController {
     @Body() d: DecideClaimDto,
   ) {
     return this.claims.decide(p, id, d);
-  }
-
-  @Access(PROVIDER_ADMIN)
-  @Post(':id/repair-redirect')
-  @HttpCode(200)
-  repair(
-    @CurrentPrincipal() p: ProviderPrincipal,
-    @Id() id: string,
-    @Body() d: RepairShopDto,
-  ) {
-    return this.claims.redirectToRepair(p, id, d);
-  }
-
-  @Access(PROVIDER_ADMIN)
-  @Post(':id/receipt/sign')
-  @HttpCode(200)
-  sign(@CurrentPrincipal() p: ProviderPrincipal, @Id() id: string) {
-    return this.claims.signReceipt(p, id);
-  }
-
-  @Access(PROVIDER_ADMIN)
-  @Post(':id/settle')
-  @HttpCode(200)
-  settle(
-    @CurrentPrincipal() p: ProviderPrincipal,
-    @Id() id: string,
-    @Body() d: SettleClaimDto,
-  ) {
-    return this.claims.settle(p, id, d);
   }
 
   @Access(PROVIDER)

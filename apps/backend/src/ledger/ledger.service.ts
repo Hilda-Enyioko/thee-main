@@ -130,7 +130,7 @@ export class LedgerService {
         ),
       ),
     ];
-    const [providers, distributors, policies] = await Promise.all([
+    const [providers, distributors, policies, claims] = await Promise.all([
       this.names(idsFor('PROVIDER_PAYABLE'), async (id) =>
         (
           await this.prisma.provider.findMany({
@@ -155,11 +155,20 @@ export class LedgerService {
           })
         ).map((r) => ({ id: r.id, name: r.number })),
       ),
+      this.names(idsFor('CLAIMS_HELD'), async (ids) =>
+        (
+          await this.prisma.claim.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, number: true },
+          })
+        ).map((r) => ({ id: r.id, name: r.number })),
+      ),
     ]);
     const lookup: Partial<Record<LedgerAccount, Map<string, string>>> = {
       PROVIDER_PAYABLE: providers,
       DISTRIBUTOR_PAYABLE: distributors,
       SUSPENSE: policies,
+      CLAIMS_HELD: claims,
     };
     return rows.map((r) => ({
       ...r,

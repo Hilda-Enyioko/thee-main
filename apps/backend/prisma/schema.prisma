@@ -125,6 +125,7 @@ enum LedgerAccount {
   PROVIDER_PAYABLE
   DISTRIBUTOR_PAYABLE
   PLATFORM_REVENUE
+  CLAIMS_HELD
 }
 
 enum LedgerTxnType {
@@ -132,6 +133,8 @@ enum LedgerTxnType {
   PREMIUM_ALLOCATED
   SETTLEMENT
   REFUND
+  CLAIM_FUNDED
+  CLAIM_PAID
 }
 
 enum ClaimStatus {
@@ -142,6 +145,7 @@ enum ClaimStatus {
   DECLINED
   SETTLED
   WITHDRAWN
+  FUNDED
 }
 
 enum ClaimChannel {
@@ -693,6 +697,8 @@ model Claim {
   receiptFormat  String?         @map("receipt_format")
   settlementRef  String?         @map("settlement_ref")
   settledAt      DateTime?       @map("settled_at")
+  fundingRef     String?         @map("funding_ref")
+  fundedAt       DateTime?       @map("funded_at")
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
   policy         Policy          @relation(fields: [policyId], references: [id])

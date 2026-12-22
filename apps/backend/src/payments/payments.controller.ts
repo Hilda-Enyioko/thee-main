@@ -122,10 +122,16 @@ export class PaymentsController {
   @Public()
   @Get('public/pay/:id')
   @Redirect()
-  async resume(@Param('id', ParseUUIDPipe) id: string, @Query('t') t: string | undefined) {
+  async resume(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('t') t: string | undefined,
+  ) {
     const key = this.config.get('WEBHOOK_SIGNING_KEY', { infer: true });
-    if (typeof t !== 'string' || !validPayToken(id, t, key)) throw new NotFoundException();
-    const link = await this.payments.linkFor(await this.policies.getRow({ id }));
+    if (typeof t !== 'string' || !validPayToken(id, t, key))
+      throw new NotFoundException();
+    const link = await this.payments.linkFor(
+      await this.policies.getRow({ id }),
+    );
     return { url: link.checkoutUrl, statusCode: 302 };
   }
 }
