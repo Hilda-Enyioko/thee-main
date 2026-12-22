@@ -21,6 +21,7 @@ import { PoliciesModule } from './policies/policies.module';
 import { PaymentsModule } from './payments/payments.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.module';
+import { ClaimsModule } from './claims/claims.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.modul
     PoliciesModule,
     PaymentsModule,
     PartnerWebhooksModule,
+    ClaimsModule,
   ],
 })
 export class AppModule {}

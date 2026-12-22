@@ -1,0 +1,54 @@
+import { Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { IsMoney } from '../../common/dto/money';
+import { ClaimStatus, KeyMode } from '../../generated/prisma/enums';
+
+export class PayoutDto {
+  @IsString() @MinLength(2) @MaxLength(100) bankName!: string;
+  @Matches(/^\d{10}$/) accountNumber!: string;
+  @IsString() @MinLength(2) @MaxLength(120) accountName!: string;
+}
+export class FileClaimDto {
+  @IsUUID() policyId!: string;
+  @IsDateString() incidentAt!: string;
+  @IsString() @MinLength(20) @MaxLength(2000) description!: string;
+  @IsOptional() @ValidateNested() @Type(() => PayoutDto) payout?: PayoutDto;
+  @IsOptional() @IsMoney() repairEstimate?: string;
+}
+export class AddDocumentDto {
+  @IsString() @MaxLength(200) item!: string;
+  @IsString() @MaxLength(300) publicId!: string;
+}
+export class DecideClaimDto {
+  @IsIn(['APPROVED', 'DECLINED']) decision!: 'APPROVED' | 'DECLINED';
+  @IsOptional() @IsMoney() amount?: string;
+  @IsOptional() @IsString() @MaxLength(1000) note?: string;
+}
+export class RepairShopDto {
+  @IsString() @MinLength(2) @MaxLength(120) name!: string;
+  @IsString() @MinLength(5) @MaxLength(300) address!: string;
+}
+export class SettleClaimDto {
+  @IsString() @MaxLength(300) receiptPublicId!: string;
+  @IsString() @MinLength(4) @MaxLength(100) reference!: string;
+}
+export class ClaimListQueryDto {
+  @IsOptional() @IsEnum(ClaimStatus) status?: ClaimStatus;
+  @IsOptional() @IsEnum(KeyMode) mode?: KeyMode;
+  @IsOptional() @IsUUID() cursor?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 20;
+}
