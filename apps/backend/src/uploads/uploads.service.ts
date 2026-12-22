@@ -81,6 +81,23 @@ export class UploadsService {
     };
   }
 
+  signClaimUpload(folder: string): UploadTicket {
+    const { cloud_name, api_key, api_secret } = cloudinary.config();
+    const timestamp = Math.floor(Date.now() / 1000);
+    const params = {
+      allowed_formats: KYC_ALLOWED_FORMATS.join(','),
+      public_id: `${folder}/${randomUUID()}`,
+      timestamp,
+      type: 'authenticated',
+    };
+    const signature = cloudinary.utils.api_sign_request(params, api_secret!);
+    return {
+      uploadUrl: `https://api.cloudinary.com/v1_1/${cloud_name}/image/upload`,
+      fields: { ...params, api_key: api_key!, signature },
+      expiresAt: new Date((timestamp + 3600) * 1000).toISOString(),
+    };
+  }
+
   async verifyKycDocuments(
     owner: OwnerKind,
     orgId: string,
@@ -144,6 +161,39 @@ export class UploadsService {
     return { kind: d.kind, publicId: d.publicId, format, bytes: res.bytes };
   }
 
+  async verifyClaimFile(
+    folder: string,
+    publicId: string,
+  ): Promise<{ format: string; bytes: number }> {
+    if (
+      !publicId.startsWith(`${folder}/`) ||
+      !UUID.test(publicId.slice(folder.length + 1))
+    ) {
+      throw new BadRequestException(
+        'This file was not uploaded for this claim',
+      );
+    }
+    let res: { bytes: number; format: string };
+    try {
+      res = await cloudinary.api.resource(publicId, {
+        type: 'authenticated',
+        resource_type: 'image',
+      });
+    } catch (e) {
+      if (httpCode(e) === 404)
+        throw new BadRequestException('The file has not been uploaded yet');
+      throw new ServiceUnavailableException('Document storage is unavailable');
+    }
+    const format = res.format?.toLowerCase();
+    if (
+      !(KYC_ALLOWED_FORMATS as readonly string[]).includes(format) ||
+      res.bytes > KYC_MAX_BYTES
+    ) {
+      throw new BadRequestException('Files must be JPG, PNG or PDF under 5 MB');
+    }
+    return { format: res.format, bytes: res.bytes };
+  }
+
   signedDownloadUrl(
     publicId: string,
     format: string,
@@ -155,5 +205,13 @@ export class UploadsService {
       expires_at: expires,
     });
     return { url, expiresAt: new Date(expires * 1000).toISOString() };
+  }
+
+  async download(publicId: string, format: string): Promise<Buffer> {
+    const res = await fetch(this.signedDownloadUrl(publicId, format).url, {
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
   }
 }

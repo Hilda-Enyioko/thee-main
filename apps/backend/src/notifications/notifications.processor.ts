@@ -6,6 +6,7 @@ import { MailService } from './mail.service';
 import { ConfigService } from '@nestjs/config';
 import { NotificationName, NotificationPayloads } from './notifications.types';
 import { Env } from '../config/env';
+import { UploadsService } from '../uploads/uploads.service';
 
 @Processor(QUEUES.NOTIFICATIONS)
 export class NotificationsProcessor extends WorkerHost {
@@ -13,6 +14,7 @@ export class NotificationsProcessor extends WorkerHost {
   private readonly appUrl: string;
 
   constructor(
+    private readonly uploads: UploadsService,
     private readonly mail: MailService,
     config: ConfigService<Env, true>,
   ) {
@@ -43,6 +45,25 @@ export class NotificationsProcessor extends WorkerHost {
           subject: 'Reset your TheeInsurance password',
           text: `Hi ${d.name},\n\nReset your password (valid 1 hour). Ignore this email if it wasn't you:\n${url}\n`,
           html: `<p>Hi ${esc(d.name)},</p><p><a href="${url}">Reset your password</a>. The link is valid for 1 hour. Ignore this email if it wasn't you.</p>`,
+        });
+      }
+      case 'mail.send': {
+        const d = job.data as NotificationPayloads['mail.send'];
+        const attachments = d.attachment && [
+          {
+            filename: d.attachment.filename,
+            content: await this.uploads.download(
+              d.attachment.publicId,
+              d.attachment.format,
+            ),
+          },
+        ];
+        return this.mail.send({
+          to: d.to,
+          subject: d.subject,
+          text: d.text,
+          html: `<p>${esc(d.text).replace(/\n/g, '<br>')}</p>`,
+          attachments,
         });
       }
       default:

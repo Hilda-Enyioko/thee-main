@@ -9,5 +9,11 @@ type Link = {
 export interface NotificationPayloads {
   'auth.invite': Link;
   'auth.password-reset': Link;
+  'mail.send': {
+    to: string;
+    subject: string;
+    text: string;
+    attachment?: { publicId: string; format: string; filename: string };
+  };
 }
 export type NotificationName = keyof NotificationPayloads;

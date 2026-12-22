@@ -4,9 +4,13 @@ import { QUEUES } from '../queue/queue.constants';
 import { NotificationsProcessor } from './notifications.processor';
 import { NotificationsService } from './notifications.service';
 import { MailService } from './mail.service';
+import { UploadsModule } from '../uploads/uploads.module';
 
 @Module({
-  imports: [BullModule.registerQueue({ name: QUEUES.NOTIFICATIONS })],
+  imports: [
+    BullModule.registerQueue({ name: QUEUES.NOTIFICATIONS }),
+    UploadsModule,
+  ],
   providers: [NotificationsService, NotificationsProcessor, MailService],
   exports: [NotificationsService, MailService],
 })
