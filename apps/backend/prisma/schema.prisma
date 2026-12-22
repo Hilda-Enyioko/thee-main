@@ -134,6 +134,36 @@ enum LedgerTxnType {
   REFUND
 }
 
+enum ClaimStatus {
+  AWAITING_DOCUMENTS
+  CHECKING
+  WITH_PROVIDER
+  APPROVED
+  DECLINED
+  SETTLED
+  WITHDRAWN
+}
+
+enum ClaimChannel {
+  DASHBOARD
+  API
+  PORTAL
+}
+
+enum AiVerdict {
+  CONSISTENT
+  NEEDS_REVIEW
+  UNAVAILABLE
+}
+
+enum ReminderKind {
+  PAYMENT_FAILED
+  PAYMENT_FINAL
+  RENEWAL_30
+  RENEWAL_7
+  RENEWAL_1
+}
+
 // ───────────── Auth Token ─────────────
 model AuthToken {
   id        String        @id @default(uuid(7)) @db.Uuid
@@ -543,11 +573,14 @@ model Policy {
   updatedAt         DateTime     @updatedAt @map("updated_at")
   quote             Quote        @relation(fields: [quoteId], references: [id])
   payments          Payment[]
+  claims            Claim[]
+  reminders         Reminder[]
 
   @@index([distributorId, mode, id])
   @@index([providerId, mode, id])
   @@index([mode, assetKey])
   @@index([status, updatedAt])
+  @@index([status, endsAt])
   @@map("policies")
 }
 
@@ -629,4 +662,70 @@ model WebhookDelivery {
 
   @@index([status, createdAt])
   @@map("webhook_deliveries")
+}
+
+model Claim {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  number         String          @unique
+  policyId       String          @map("policy_id") @db.Uuid
+  distributorId  String          @map("distributor_id") @db.Uuid
+  providerId     String          @map("provider_id") @db.Uuid
+  mode           KeyMode
+  channel        ClaimChannel
+  status         ClaimStatus     @default(AWAITING_DOCUMENTS)
+  incidentAt     DateTime        @map("incident_at")
+  description    String
+  checklist      String[]
+  slaHours       Int             @map("sla_hours")
+  payout         Json?
+  repairEstimate Decimal?        @map("repair_estimate") @db.Decimal(18, 2)
+  repairShop     Json?           @map("repair_shop")
+  aiVerdict      AiVerdict?      @map("ai_verdict")
+  aiFindings     String[]        @map("ai_findings")
+  submittedAt    DateTime?       @map("submitted_at")
+  slaDueAt       DateTime?       @map("sla_due_at")
+  escalatedAt    DateTime?       @map("escalated_at")
+  approvedAmount Decimal?        @map("approved_amount") @db.Decimal(18, 2)
+  decisionNote   String?         @map("decision_note")
+  decidedById    String?         @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?       @map("decided_at")
+  receiptId      String?         @map("receipt_id")
+  receiptFormat  String?         @map("receipt_format")
+  settlementRef  String?         @map("settlement_ref")
+  settledAt      DateTime?       @map("settled_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  policy         Policy          @relation(fields: [policyId], references: [id])
+  documents      ClaimDocument[]
+
+  @@index([distributorId, mode, id])
+  @@index([providerId, mode, id])
+  @@index([policyId])
+  @@index([status, slaDueAt])
+  @@map("claims")
+}
+
+model ClaimDocument {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  claimId   String   @map("claim_id") @db.Uuid
+  item      String
+  publicId  String   @unique @map("public_id")
+  format    String
+  bytes     Int
+  createdAt DateTime @default(now()) @map("created_at")
+  claim     Claim    @relation(fields: [claimId], references: [id])
+
+  @@index([claimId])
+  @@map("claim_documents")
+}
+
+model Reminder {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  policyId  String       @map("policy_id") @db.Uuid
+  kind      ReminderKind
+  createdAt DateTime     @default(now()) @map("created_at")
+  policy    Policy       @relation(fields: [policyId], references: [id])
+
+  @@unique([policyId, kind])
+  @@map("reminders")
 }
