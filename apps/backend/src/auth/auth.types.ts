@@ -14,7 +14,9 @@ export type ApiScope =
   | 'quotes:write'
   | 'policies:read'
   | 'policies:write'
-  | 'payments:write';
+  | 'payments:write'
+  | 'claims:read'
+  | 'claims:write';
 
 export type ApiKeyContext = {
   id: string;
