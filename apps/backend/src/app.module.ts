@@ -22,6 +22,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.module';
 import { ClaimsModule } from './claims/claims.module';
+import { AutomationModule } from './automation/automation.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { ClaimsModule } from './claims/claims.module';
     PaymentsModule,
     PartnerWebhooksModule,
     ClaimsModule,
+    AutomationModule,
   ],
 })
 export class AppModule {}

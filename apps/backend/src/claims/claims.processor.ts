@@ -1,4 +1,3 @@
-// claims/claims.processor.ts
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { OnModuleInit } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
