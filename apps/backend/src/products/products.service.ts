@@ -256,6 +256,9 @@ export class ProductsService {
     productId: string,
     dto: CreatePlanDto,
   ): Promise<PlanViewDto> {
+    if (dto.installmentsOk)
+      throw new BadRequestException('Instalments are not available');
+
     this.assertApproved(p);
     const cover = new D(dto.coverAmount);
     if (cover.lte(0)) {

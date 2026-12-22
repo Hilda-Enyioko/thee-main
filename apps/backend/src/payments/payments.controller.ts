@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Redirect,
   Req,
   type RawBodyRequest,
 } from '@nestjs/common';
@@ -31,6 +32,8 @@ import type { Env } from '../config/env';
 import { PaymentStatus } from '../generated/prisma/enums';
 import { verifyBachsSignature } from './bachs-signature';
 import { PaymentsService, type BachsEvent } from './payments.service';
+import { validPayToken } from '../automation/pay-token';
+import { PoliciesService } from '../policies/policies.service';
 
 export class RefundDto {
   @IsString() @MinLength(4) @MaxLength(100) reference!: string;
@@ -56,6 +59,7 @@ export class PaymentsController {
     private readonly payments: PaymentsService,
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigService<Env, true>,
+    private readonly policies: PoliciesService,
   ) {}
 
   @Access({ kind: 'distributor', apiScope: 'payments:write' })
@@ -113,5 +117,15 @@ export class PaymentsController {
     @Body() dto: RefundDto,
   ): Promise<void> {
     return this.payments.recordRefund(id, dto.reference);
+  }
+
+  @Public()
+  @Get('public/pay/:id')
+  @Redirect()
+  async resume(@Param('id', ParseUUIDPipe) id: string, @Query('t') t: string | undefined) {
+    const key = this.config.get('WEBHOOK_SIGNING_KEY', { infer: true });
+    if (typeof t !== 'string' || !validPayToken(id, t, key)) throw new NotFoundException();
+    const link = await this.payments.linkFor(await this.policies.getRow({ id }));
+    return { url: link.checkoutUrl, statusCode: 302 };
   }
 }

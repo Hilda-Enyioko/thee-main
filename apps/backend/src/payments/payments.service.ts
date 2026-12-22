@@ -16,6 +16,7 @@ import { PartnerWebhooksService } from '../partner-webhooks/partner-webhooks.ser
 import { IssuanceQueue } from '../policies/issuance.queue';
 import { PoliciesService } from '../policies/policies.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RemindersService } from '../automation/reminders.service';
 import { BachsClient } from './bachs.client';
 
 export interface BachsEvent {
@@ -38,7 +39,7 @@ const D = Prisma.Decimal;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 type Tx = Prisma.TransactionClient;
 type Found = Payment & { policy: Policy };
-type After = { issue?: string; delivery?: string | null };
+type After = { issue?: string; delivery?: string | null; dun?: string };
 
 @Injectable()
 export class PaymentsService {
@@ -52,21 +53,27 @@ export class PaymentsService {
     private readonly ledger: LedgerService,
     private readonly issuance: IssuanceQueue,
     private readonly webhooks: PartnerWebhooksService,
+    private readonly reminders: RemindersService,
     private readonly config: ConfigService<Env, true>,
   ) {}
 
   async createLink(p: DistributorPrincipal, policyId: string) {
-    const policy = await this.policies.getRow({
-      id: policyId,
-      ...this.policies.scopeFor(p),
-    });
+    return this.linkFor(
+      await this.policies.getRow({
+        id: policyId,
+        ...this.policies.scopeFor(p),
+      }),
+    );
+  }
+
+  async linkFor(policy: Policy) {
     if (policy.status !== 'PENDING_PAYMENT')
       throw new ConflictException('This policy is not awaiting payment');
     if (policy.quoteValidUntil <= new Date())
       throw new ConflictException('The quote expired. Start a new sale');
 
     const inReview = await this.prisma.payment.count({
-      where: { policyId, status: 'REVIEW' },
+      where: { policyId: policy.id, status: 'REVIEW' },
     });
     if (inReview > 0) {
       throw new ConflictException('A payment for this policy is under review');
@@ -79,7 +86,7 @@ export class PaymentsService {
         .replace(/\/$/, '');
       const session = await this.bachs.createCheckout(payment.gatewayMode, {
         paymentId: payment.id,
-        policyId,
+        policyId: policy.id,
         amount: payment.amount.toFixed(2),
         email: policy.holderEmail,
         name: policy.holderName,
@@ -107,8 +114,11 @@ export class PaymentsService {
   /** Idempotent on event id. Any throw rolls back and becomes a 5xx, so Bachs retries. */
   async handle(gatewayMode: KeyMode, event: BachsEvent): Promise<void> {
     if (
-      event.type !== 'collection.succeeded' &&
-      event.type !== 'checkout.expired'
+      ![
+        'collection.succeeded',
+        'collection.failed',
+        'checkout.expired',
+      ].includes(event.type)
     )
       return;
     const after = await this.prisma.$transaction(async (tx): Promise<After> => {
@@ -124,12 +134,14 @@ export class PaymentsService {
         );
         return {};
       }
+      if (event.type === 'collection.failed') return { dun: payment.policyId };
       return event.type === 'checkout.expired'
         ? this.expired(tx, payment)
         : this.succeeded(tx, payment, event);
     });
     if (after.issue) await this.issuance.issue(after.issue);
     await this.webhooks.dispatch(after.delivery);
+    if (after.dun) await this.reminders.paymentFailed(after.dun);
   }
 
   async listByStatus(status: Payment['status'], cursor?: string) {
@@ -252,7 +264,7 @@ export class PaymentsService {
       'payment.expired',
       { policyId: p.policyId },
     );
-    return { delivery };
+    return { delivery, dun: p.policyId };
   }
 
   private async succeeded(tx: Tx, p: Found, event: BachsEvent): Promise<After> {
