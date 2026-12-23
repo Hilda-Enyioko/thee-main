@@ -17,6 +17,7 @@ import type {
   WebhookEndpoint,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DeliveryQueryDto } from './dto/partner-webhook.dto';
 import { assertPublicUrl } from './public-url';
 
 export const WEBHOOK_QUEUE = 'partner-webhooks';
@@ -60,6 +61,7 @@ export class PartnerWebhooksService implements OnModuleInit {
   }
 
   async rotate(distributorId: string, mode: KeyMode) {
+    await this.get(distributorId, mode);
     const endpoint = await this.prisma.webhookEndpoint.update({
       where: { distributorId_mode: { distributorId, mode } },
       data: { secretVersion: { increment: 1 } },
@@ -166,6 +168,30 @@ export class PartnerWebhooksService implements OnModuleInit {
     if (!endpoint)
       throw new NotFoundException('No webhook saved for this mode');
     return { url: endpoint.url, mode, secretVersion: endpoint.secretVersion };
+  }
+
+  async history(distributorId: string, q: DeliveryQueryDto) {
+    const rows = await this.prisma.webhookDelivery.findMany({
+      where: {
+        endpoint: { distributorId, mode: q.mode },
+        status: q.status,
+        ...(q.cursor && { id: { lt: q.cursor } }),
+      },
+      orderBy: { id: 'desc' },
+      take: q.limit + 1,
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        data: true,
+        createdAt: true,
+      },
+    });
+    const items = rows.slice(0, q.limit);
+    return {
+      items,
+      nextCursor: rows.length > q.limit ? (items.at(-1)?.id ?? null) : null,
+    };
   }
 
   private secret(e: WebhookEndpoint): string {

@@ -579,7 +579,9 @@ model Policy {
   payments          Payment[]
   claims            Claim[]
   reminders         Reminder[]
-
+  searchText        String       @default("") @map("search_text")
+  
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "policies_search")
   @@index([distributorId, mode, id])
   @@index([providerId, mode, id])
   @@index([mode, assetKey])
@@ -640,6 +642,8 @@ model LedgerEntry {
   @@index([mode, account, partyId])
   @@index([transactionId])
   @@map("ledger_entries")
+  @@index([mode, partyId, id])
+  @@index([mode, id])
 }
 
 model WebhookEndpoint {
@@ -665,6 +669,7 @@ model WebhookDelivery {
   endpoint   WebhookEndpoint @relation(fields: [endpointId], references: [id])
 
   @@index([status, createdAt])
+  @@index([endpointId, id])
   @@map("webhook_deliveries")
 }
 

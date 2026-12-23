@@ -22,6 +22,13 @@ export interface Posting {
   policyId?: string;
   lines: Line[];
 }
+export interface EntryFilter {
+  mode: KeyMode;
+  account?: LedgerAccount;
+  partyId?: string;
+  cursor?: string;
+  limit: number;
+}
 
 @Injectable()
 export class LedgerService {
@@ -174,5 +181,56 @@ export class LedgerService {
       ...r,
       partyName: (r.partyId && lookup[r.account]?.get(r.partyId)) || null,
     }));
+  }
+
+  async entries(f: EntryFilter, partyId = f.partyId) {
+    const rows = await this.prisma.ledgerEntry.findMany({
+      where: {
+        mode: f.mode,
+        account: f.account,
+        partyId,
+        ...(f.cursor && { id: { lt: f.cursor } }),
+      },
+      orderBy: { id: 'desc' },
+      take: f.limit + 1,
+      include: {
+        transaction: {
+          select: {
+            type: true,
+            reference: true,
+            policyId: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+    const page = rows.slice(0, f.limit);
+    const policyIds = [
+      ...new Set(page.flatMap((r) => r.transaction.policyId ?? [])),
+    ];
+    const numbers = await this.names(policyIds, async (ids) =>
+      (
+        await this.prisma.policy.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, number: true },
+        })
+      ).map((p) => ({ id: p.id, name: p.number })),
+    );
+    return {
+      items: page.map(
+        ({ id, account, partyId: party, amount, transaction: t }) => ({
+          id,
+          account,
+          partyId: party,
+          amount: amount.toFixed(2),
+          type: t.type,
+          reference: t.reference,
+          policyId: t.policyId,
+          policyNumber: (t.policyId && numbers.get(t.policyId)) || null,
+          createdAt: t.createdAt,
+        }),
+      ),
+      nextCursor: rows.length > f.limit ? (page.at(-1)?.id ?? null) : null,
+    };
   }
 }

@@ -11,6 +11,7 @@ import { PartnerWebhooksService } from './partner-webhooks.service';
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
 import { DistributorPrincipal } from '../auth/auth.types';
 import {
+  DeliveryQueryDto,
   RotateWebhookDto,
   SaveWebhookDto,
   WebhookQueryDto,
@@ -45,5 +46,14 @@ export class PartnerWebhooksController {
     @Query() q: WebhookQueryDto,
   ) {
     return this.webhooks.get(p.orgId, q.mode);
+  }
+
+  @Access(ADMIN)
+  @Get('deliveries')
+  deliveries(
+    @CurrentPrincipal() p: DistributorPrincipal,
+    @Query() q: DeliveryQueryDto,
+  ) {
+    return this.webhooks.history(p.orgId, q);
   }
 }
