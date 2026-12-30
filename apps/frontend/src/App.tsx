@@ -21,6 +21,7 @@ import Products, { NewProduct } from './pages/provider/Products';
 import ProductDetail from './pages/provider/ProductDetail';
 import AccessInbox from './pages/provider/AccessInbox';
 import ProviderPolicies from './pages/provider/Policies';
+import { StaffClaimDetail, StaffClaims } from './pages/staff/StaffClaims';
 import { ProviderClaimDetail, ProviderClaims } from './pages/provider/Claims';
 import Balance from './pages/org/Balance';
 
@@ -131,6 +132,8 @@ export default function App() {
               <Route path="policies" element={<StaffPolicies />} />
               <Route path="payments" element={<StaffPayments />} />
               <Route path="ledger" element={<StaffLedger />} />
+              <Route path="claims" element={<StaffClaims />} />
+              <Route path="claims/:id" element={<StaffClaimDetail />} />
               <Route path="account" element={<Account />} />
             </Route>
           </Route>

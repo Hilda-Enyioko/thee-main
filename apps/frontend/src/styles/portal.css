@@ -307,3 +307,4 @@ a.ui-stat:hover { border-color: var(--p-blue-line); box-shadow: 0 4px 12px rgba(
 @media (max-width: 800px) { .chooser-grid, .type-choice { grid-template-columns: 1fr; } }
 .kyc-banner { margin-top: 20px; }
 .ui-overdue { color: var(--p-warn); font-weight: 600; }
+.ui-checks { display: grid; gap: 10px; margin-top: 16px; }

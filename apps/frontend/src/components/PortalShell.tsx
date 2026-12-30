@@ -14,7 +14,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
     return [
       { to: '/staff', label: 'KYC review', end: true },
       { to: '/staff/access', label: 'Access grants' },
-      ...(staffRole === 'SUPER_ADMIN' || staffRole === 'ADMIN' || staffRole === 'SUPPORT' ? [{ to: '/staff/policies', label: 'Policies' }] : []),
+      ...(staffRole === 'SUPER_ADMIN' || staffRole === 'ADMIN' || staffRole === 'SUPPORT' ? [{ to: '/staff/policies', label: 'Policies' }, { to: '/staff/claims', label: 'Claims' }] : []),
       ...(staffRole === 'SUPER_ADMIN' || staffRole === 'ADMIN' ? [{ to: '/staff/payments', label: 'Payments' }, { to: '/staff/ledger', label: 'Ledger' }] : []),
       ...(staffRole === 'SUPER_ADMIN' ? [{ to: '/staff/accounts', label: 'Staff accounts' }] : []),
       { to: '/staff/account', label: 'My account' },
