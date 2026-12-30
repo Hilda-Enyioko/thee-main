@@ -60,18 +60,35 @@ a { text-decoration: none; }
 
 /* Shared application palette and controls */
 .app-shell, .login-page, .onboarding, .analytics-page { font-family: "Poppins", sans-serif; background: var(--background); color: var(--text); }
-button, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger { font-family: "Poppins", sans-serif; border-radius: 999px; transition: color .3s ease, background-color .3s ease, border-color .3s ease, box-shadow .3s ease, transform .3s ease; }
+button, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger { font-family: "Poppins", sans-serif; border-radius: 999px; transition: color .25s ease, background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
 input, textarea, select { font-family: "Poppins", sans-serif; border-radius: 12px; }
-button:hover, .btn-primary:hover, .btn-secondary:hover { transform: translateY(-2px); }
 
-/* Interactive hover: a soft blue disc rises through the control and reverses
-   smoothly when the pointer leaves, keeping labels readable above it. */
-button:not(:disabled) { position: relative; isolation: isolate; overflow: hidden; }
-button:not(:disabled)::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: -145%; width: 190%; aspect-ratio: 1; border-radius: 50%; background:radial-gradient(circle at 35% 30%,#8ec1ff 0 5%,#4285ec 28%,#2159c5 70%); box-shadow:0 -10px 32px rgba(66,133,236,.42); pointer-events: none; transform: translateX(-50%); transition:bottom .56s cubic-bezier(.2,.82,.22,1),box-shadow .4s ease; }
-button:not(:disabled):hover { color:#fff; border-color:#5f9eff; box-shadow:0 11px 26px rgba(32,89,197,.24); }
-button:not(:disabled):hover::after { bottom:-90%; box-shadow:0 -8px 34px rgba(86,151,255,.58); }
-button:disabled::after { display: none; }
-@media (prefers-reduced-motion: reduce) { button:not(:disabled)::after { transition: none; } }
+/* Button hover (same as Sirri): a circle grows from the bottom centre until it
+   covers the whole button in a clearly different colour (--fill) and the label
+   flips to stay readable (--fill-text). Dark buttons fill brand blue; white,
+   outlined and blue ones fill black. The circle is 250% of the button's width,
+   so it covers square icon buttons as well as wide pills. Pointer devices
+   only, so a tap on a phone doesn't leave a button filled. */
+:root { --brand-blue: #0035CD; --brand-ink: #0A0A0A; }
+button, .portal-button, .editorial-cta, .primary-btn, .site-nav-cta, .btn-primary, .btn-secondary {
+  --fill: var(--brand-ink); --fill-text: #fff; position: relative; overflow: hidden; isolation: isolate;
+}
+.portal-button:not(.secondary):not(.ghost):not(.danger), .btn-primary { --fill: var(--brand-blue); }
+button::before, .portal-button::before, .editorial-cta::before, .primary-btn::before, .site-nav-cta::before, .btn-primary::before, .btn-secondary::before {
+  content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
+}
+@media (hover: hover) {
+  button:hover:not(:disabled)::before, .portal-button:hover:not(:disabled):not(.disabled)::before, .editorial-cta:hover::before, .primary-btn:hover::before,
+  .site-nav-cta:hover::before, .btn-primary:hover::before, .btn-secondary:hover::before { transform: translate(-50%, -50%) scale(1); }
+  button:hover:not(:disabled), .portal-button:hover:not(:disabled):not(.disabled), .editorial-cta:hover, .primary-btn:hover, .site-nav-cta:hover,
+  .btn-primary:hover, .btn-secondary:hover { color: var(--fill-text) !important; border-color: var(--fill); }
+}
+button:focus-visible::before, .portal-button:focus-visible::before, .portal-button:focus-within::before { transform: translate(-50%, -50%) scale(1); }
+button:focus-visible, .portal-button:focus-visible, .portal-button.file-button:focus-within { color: var(--fill-text) !important; }
+@media (prefers-reduced-motion: reduce) {
+  button::before, .portal-button::before, .editorial-cta::before, .primary-btn::before, .site-nav-cta::before, .btn-primary::before, .btn-secondary::before { transition: none; }
+}
 
 /* Counter Pill */
 .counter {

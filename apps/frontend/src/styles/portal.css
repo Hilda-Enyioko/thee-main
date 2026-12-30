@@ -1,10 +1,8 @@
 /* Components for the Phase 1 portals. Builds on the dark portal theme in
    components/PortalLayout.css and the public auth pages in pages/Login.css. */
 
-/* Plain controls opt out of the global blue-disc button hover. */
-.link-button::after, .ui-tabs button::after, .ui-close::after, .ui-chip::after,
-.portal-menu-toggle::after, .ui-inline-btn::after { display: none; }
-.link-button:hover, .ui-tabs button:hover, .ui-close:hover, .ui-chip:hover, .portal-menu-toggle:hover { transform: none; box-shadow: none; }
+/* Plain controls opt out of the button fill hover in index.css. */
+.link-button::before, .ui-tabs button::before, .ui-close::before, .pw-toggle::before { display: none; }
 
 /* ── Buttons ── */
 .portal-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 13px; line-height: 1.2; white-space: nowrap; font-family: "Poppins", sans-serif; }
