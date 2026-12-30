@@ -5,7 +5,6 @@ import { useSession } from '../context/SessionContext';
 import { label, orgName } from '../lib/format';
 import type { Kind } from '../lib/session';
 import type { DistributorType, OrgStatus } from '../lib/types';
-import '../components/PortalLayout.css';
 import '../styles/portal.css';
 
 interface NavItem { to: string; label: string; end?: boolean }
@@ -63,7 +62,7 @@ export default function PortalShell() {
   return (
     <div className="portal-shell">
       <aside className={`portal-rail ${menuOpen ? 'open' : ''}`}>
-        <NavLink className="portal-brand" to={`/${kind === 'staff' ? 'staff' : kind}`}><span>the</span>e<span>insurance</span></NavLink>
+        <NavLink className="portal-brand" to={`/${kind}`} aria-label="TheeInsurance home"><img src="/logo.png" alt="TheeInsurance" width={148} height={33} /></NavLink>
         <nav aria-label="Portal navigation" onClick={() => setMenuOpen(false)}>
           {items.map((i) => <NavLink key={i.to} to={i.to} end={i.end}>{i.label}</NavLink>)}
         </nav>
@@ -79,7 +78,7 @@ export default function PortalShell() {
           <div className="portal-user">
             <span className="portal-avatar">{name.slice(0, 1).toUpperCase()}</span>
             <div><strong>{name}</strong><small>{sub}</small></div>
-            <button type="button" className="logout-btn" onClick={signOut}>Log out</button>
+            <button type="button" className="portal-button secondary" onClick={signOut}>Log out</button>
           </div>
         </header>
         <section className="portal-content">

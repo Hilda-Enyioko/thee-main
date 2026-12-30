@@ -101,7 +101,7 @@ export default function Kyc() {
       ) : null}
       {!isAdmin ? <Banner tone="info">Only an admin in your organisation can submit KYC. Ask your admin to complete this step.</Banner> : null}
 
-      <div className="dashboard-grid">
+      <div className="kyc-layout">
         <Card title="Business details">
           <div className="portal-form-grid">
             {KYC_DETAIL_FIELDS.map((f) => (
@@ -156,11 +156,11 @@ export default function Kyc() {
         </Card>
       </div>
 
-      {banner ? <Banner tone="error">{banner}</Banner> : null}
+      {banner ? <div className="kyc-banner"><Banner tone="error">{banner}</Banner></div> : null}
       {isAdmin ? (
-        <div className="portal-actions">
+        <div className="kyc-submit">
+          <span className="ui-hint">Check your details, then submit. Rows without a file are skipped.</span>
           <Button busy={busy} onClick={submit}>Submit for review</Button>
-          <span className="ui-hint">Rows without a file are skipped.</span>
         </div>
       ) : null}
     </>
