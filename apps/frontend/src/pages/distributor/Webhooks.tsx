@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSession } from '../../context/SessionContext';
-import { distributorApi } from '../../lib/api';
+import { distributorApi, webhookDeliveriesApi } from '../../lib/api';
 import { statusOf } from '../../lib/http';
 import { useAction, useLoad } from '../../lib/useLoad';
-import type { KeyMode, SavedWebhook, WebhookEndpoint } from '../../lib/types';
+import type { DeliveryStatus, KeyMode, SavedWebhook, WebhookDelivery, WebhookEndpoint } from '../../lib/types';
+import { dateTime } from '../../lib/format';
 import { PageHeader } from '../../components/PortalShell';
-import { Async, Banner, Button, Card, Field, KeyValues, Modal, PageIntro, Tabs } from '../../components/ui';
+import { Async, Banner, Button, Card, Empty, Field, KeyValues, Modal, PageIntro, Pill, Tabs } from '../../components/ui';
 
 const EVENTS: [string, string][] = [
   ['payment.succeeded', 'policyId'],
@@ -41,6 +42,7 @@ export default function Webhooks() {
         <Tabs value={mode} onChange={setMode} options={[{ value: 'SANDBOX', label: 'Sandbox' }, { value: 'LIVE', label: 'Live' }]} />
       </div>
       <WebhookPanel key={mode} mode={mode} onSecret={setSecret} />
+      <Deliveries key={`d-${mode}`} mode={mode} />
       <Card title="For your developers">
         <p>Each event is a JSON <code>POST</code> like <code>{'{ "id", "type", "createdAt", "data" }'}</code>.</p>
         <table className="portal-table">
@@ -100,7 +102,12 @@ function WebhookForm({ title, mode, saved, onSaved }: { title: string; mode: Key
   };
 
   const doRotate = async () => {
-    const ep = await rotate.run(() => distributorApi.rotateWebhook(mode));
+    const ep = await rotate.run(async () => {
+      try { return await distributorApi.rotateWebhook(mode); } catch (e) {
+        if (statusOf(e) === 404) { setProblem('Save an endpoint URL first, then rotate its secret.'); return undefined; }
+        throw e;
+      }
+    });
     setConfirmRotate(false);
     if (ep) onSaved(ep);
   };
@@ -151,5 +158,56 @@ function SecretDialog({ endpoint, onClose }: { endpoint: WebhookEndpoint; onClos
       </div>
       <p className="ui-hint">Endpoint: <code>{endpoint.url}</code></p>
     </Modal>
+  );
+}
+
+// Recent events sent to this mode's endpoint. Attempt counts and partner
+// response codes are not recorded, and there is no resend.
+function Deliveries({ mode }: { mode: KeyMode }) {
+  const [status, setStatus] = useState<DeliveryStatus | ''>('');
+  const first = useLoad(() => webhookDeliveriesApi.list({ mode, status: status || undefined, limit: 20 }), [mode, status]);
+  const [more, setMore] = useState<{ key: string; items: WebhookDelivery[]; cursor: string | null } | null>(null);
+  const extra = more?.key === status ? more : null;
+  const items = [...(first.data?.items ?? []), ...(extra?.items ?? [])];
+  const cursor = extra ? extra.cursor : first.data?.nextCursor ?? null;
+  const loadMore = useAction();
+  const next = async () => {
+    if (!cursor) return;
+    const key = status;
+    const page = await loadMore.run(() => webhookDeliveriesApi.list({ mode, status: key || undefined, cursor, limit: 20 }));
+    if (page) setMore((m) => ({ key, items: [...(m?.key === key ? m.items : []), ...page.items], cursor: page.nextCursor }));
+  };
+  return (
+    <Card title="Recent deliveries" actions={
+      <select className="ui-select" value={status} aria-label="Delivery status" onChange={(e) => { setStatus(e.target.value as DeliveryStatus | ''); setMore(null); }}>
+        <option value="">All</option>
+        <option value="PENDING">Pending</option>
+        <option value="DELIVERED">Delivered</option>
+        <option value="FAILED">Failed</option>
+      </select>
+    }>
+      <p className="ui-hint">Events sent to your {mode === 'LIVE' ? 'live' : 'sandbox'} endpoint, newest first. Failed events are not resent; read the policy for its current state.</p>
+      <Async loading={first.loading && !first.data} error={first.error} onRetry={first.reload}>
+        {items.length === 0 ? <Empty title="No deliveries yet" /> : (
+          <>
+            <table className="portal-table">
+              <thead><tr><th>Event</th><th>Data</th><th>Status</th><th>Sent</th></tr></thead>
+              <tbody>
+                {items.map((d) => (
+                  <tr key={d.id}>
+                    <td><code>{d.type}</code></td>
+                    <td>{Object.entries(d.data).map(([k, v]) => <small key={k} className="ui-sub">{k}: {String(v)}</small>)}</td>
+                    <td><Pill value={d.status} /></td>
+                    <td>{dateTime(d.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {loadMore.error ? <Banner tone="error">{loadMore.error}</Banner> : null}
+            {cursor ? <div className="ui-pager"><span /><Button variant="secondary" busy={loadMore.busy} onClick={next}>Load more</Button></div> : null}
+          </>
+        )}
+      </Async>
+    </Card>
   );
 }

@@ -60,7 +60,7 @@ export default function ApiKeys() {
             </table>
           )}
         </Async>
-        <p className="ui-hint">Up to {MAX_ACTIVE} active keys per mode. “Last used” can lag by a few minutes. Every key can read the catalogue, read and write customers, create and read quotes, sell and read policies, and create payment links.</p>
+        <p className="ui-hint">Up to {MAX_ACTIVE} active keys per mode. “Last used” can lag by a few minutes. Every key can read the catalogue, read and write customers, create and read quotes, sell and read policies, create payment links, and file and read claims.</p>
       </Card>
 
       {creating ? (
