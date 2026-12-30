@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PolicyQuery } from '../lib/api';
 import { date, money } from '../lib/format';
@@ -21,8 +21,17 @@ export default function PolicyList({ fetch, showMode, columns, actions, emptyTex
 }) {
   const [status, setStatus] = useState<PolicyStatus | ''>('');
   const [mode, setMode] = useState<KeyMode>('LIVE');
-  const filterKey = `${status}|${mode}`;
-  const first = useLoad(() => fetch({ status: status || undefined, mode, limit: PAGE }), [status, mode]);
+  // Search: 3 to 100 characters, applied 300 ms after typing stops. The
+  // cursor resets with the text because "more" is keyed on the filters.
+  const [text, setText] = useState('');
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const t = window.setTimeout(() => setSearch(text.trim().length >= 3 ? text.trim().slice(0, 100) : ''), 300);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  const filterKey = `${status}|${mode}|${search}`;
+  const q = { status: status || undefined, mode, search: search || undefined };
+  const first = useLoad(() => fetch({ ...q, limit: PAGE }), [status, mode, search]);
   const [more, setMore] = useState<{ key: string; items: Policy[]; cursor: string | null } | null>(null);
   const extra = more?.key === filterKey ? more : null;
   const items = [...(first.data?.items ?? []), ...(extra?.items ?? [])];
@@ -32,7 +41,7 @@ export default function PolicyList({ fetch, showMode, columns, actions, emptyTex
   const next = async () => {
     if (!cursor) return;
     const key = filterKey;
-    const page = await loadMore.run(() => fetch({ status: status || undefined, mode, cursor, limit: PAGE }));
+    const page = await loadMore.run(() => fetch({ ...q, cursor, limit: PAGE }));
     if (page) setMore((m) => ({ key, items: [...(m?.key === key ? m.items : []), ...page.items], cursor: page.nextCursor }));
   };
 
@@ -42,7 +51,10 @@ export default function PolicyList({ fetch, showMode, columns, actions, emptyTex
     setMore((m) => (m ? { ...m, items: swap(m.items) } : m));
   };
 
-  const error = first.status === 403 && forbiddenText ? forbiddenText : first.error ?? loadMore.error;
+  const searchUnsupported = !!search && first.status === 400 && /search/i.test(first.error ?? '');
+  const error = first.status === 403 && forbiddenText ? forbiddenText
+    : searchUnsupported ? 'Search is not available on the server yet. Clear the search box to see your policies.'
+    : first.error ?? loadMore.error;
 
   return (
     <>
@@ -50,6 +62,15 @@ export default function PolicyList({ fetch, showMode, columns, actions, emptyTex
         {showMode ? (
           <Tabs value={mode} onChange={(m) => { setMode(m); setMore(null); }} options={[{ value: 'LIVE', label: 'Live' }, { value: 'SANDBOX', label: 'Sandbox' }]} />
         ) : null}
+        <input
+          className="ui-search"
+          type="search"
+          value={text}
+          onChange={(e) => { setText(e.target.value); setMore(null); }}
+          placeholder="Search number, name, phone, plate, IMEI…"
+          aria-label="Search policies"
+          maxLength={100}
+        />
         <select className="ui-select" value={status} aria-label="Status" onChange={(e) => { setStatus(e.target.value as PolicyStatus | ''); setMore(null); }}>
           <option value="">All statuses</option>
           {POLICY_STATUSES.map((s) => <option key={s} value={s}>{POLICY_STATUS_TEXT[s]}</option>)}
@@ -59,7 +80,7 @@ export default function PolicyList({ fetch, showMode, columns, actions, emptyTex
       <Card>
         {error ? <Banner tone="error">{error}{first.error || loadMore.error ? <Button variant="ghost" className="ui-inline-btn" onClick={first.error ? first.reload : next}>Try again</Button> : null}</Banner> : null}
         {first.loading && items.length === 0 ? <Loading /> : items.length === 0 && !error ? (
-          <Empty title={status ? `No ${POLICY_STATUS_TEXT[status].toLowerCase()} policies` : 'No policies yet'}>{status ? null : emptyText}</Empty>
+          <Empty title={search ? `Nothing matches “${search}”` : status ? `No ${POLICY_STATUS_TEXT[status].toLowerCase()} policies` : 'No policies yet'}>{status || search ? null : emptyText}</Empty>
         ) : items.length > 0 ? (
           <>
             <table className="portal-table">
