@@ -91,7 +91,10 @@ function StatusPanel({ policy: p }: { policy: Policy }) {
       return (
         <Card title="Cover is active">
           <p>{p.mode === 'LIVE' ? 'The customer has been emailed the certificate. ' : ''}Download it here to print or share.</p>
-          <CertificateButton policy={p} />
+          <div className="portal-actions">
+            <CertificateButton policy={p} />
+            <Link className="portal-button secondary" to={`/distributor/claims/new?policy=${p.id}`}>File a claim</Link>
+          </div>
         </Card>
       );
     case 'ISSUE_FAILED':

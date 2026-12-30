@@ -32,6 +32,9 @@ import ApiKeys from './pages/distributor/ApiKeys';
 import Policies from './pages/distributor/Policies';
 import Webhooks from './pages/distributor/Webhooks';
 import PolicyDetail from './pages/distributor/PolicyDetail';
+import DistributorClaims from './pages/distributor/Claims';
+import FileClaim from './pages/distributor/FileClaim';
+import DistributorClaimDetail from './pages/distributor/ClaimDetail';
 
 import KycQueue from './pages/staff/KycQueue';
 import AccessGrants from './pages/staff/AccessGrants';
@@ -105,6 +108,9 @@ export default function App() {
                 <Route path="quotes/:id" element={<QuoteView />} />
                 <Route path="policies" element={<Policies />} />
                 <Route path="policies/:id" element={<PolicyDetail />} />
+                <Route path="claims" element={<DistributorClaims />} />
+                <Route path="claims/new" element={<FileClaim />} />
+                <Route path="claims/:id" element={<DistributorClaimDetail />} />
                 <Route element={<RequireOrgAdmin />}><Route path="balance" element={<Balance />} /></Route>
                 <Route element={<RequireOrgAdmin />}>
                   <Route path="api-keys" element={<ApiKeys />} />
