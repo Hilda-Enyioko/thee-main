@@ -8,6 +8,7 @@ import { setTokens } from '../lib/session';
 import { useAction } from '../lib/useLoad';
 import { PageHeader } from '../components/PortalShell';
 import { Banner, Button, Card, Field, KeyValues } from '../components/ui';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Account() {
   const { viewer } = useSession();
@@ -58,13 +59,13 @@ function ChangePassword() {
         {problem || action.error ? <Banner tone="error">{problem ?? action.error}</Banner> : null}
         <div className="portal-form-grid">
           <Field label="Current password" full>
-            <input type="password" autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
+            <PasswordInput autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
           </Field>
           <Field label="New password" hint={`${PASSWORD_MIN} to ${PASSWORD_MAX} characters`}>
-            <input type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} />
+            <PasswordInput autoComplete="new-password" maxLength={PASSWORD_MAX} value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} />
           </Field>
           <Field label="Confirm new password">
-            <input type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
+            <PasswordInput autoComplete="new-password" maxLength={PASSWORD_MAX} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
           </Field>
         </div>
         <div className="portal-actions"><Button type="submit" busy={action.busy}>Change password</Button></div>

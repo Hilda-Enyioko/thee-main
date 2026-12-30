@@ -8,6 +8,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from '../../lib/password'
 import { SiteFooter, SiteNav } from '../../components/SiteChrome';
 import '../Login.css';
 import '../../styles/portal.css';
+import PasswordInput from '../../components/PasswordInput';
 
 // Pages reached from emailed links (accept invite, reset password) and the
 // "forgot password" form. They share the sign-in page's layout.
@@ -85,10 +86,10 @@ function SetPasswordForm({ mode }: { mode: 'invite' | 'reset' }) {
       {error ? <div className="form-error-banner" role="alert">{error}</div> : null}
       <form onSubmit={submit} className="login-form" noValidate>
         <label>New password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={PASSWORD_MAX} required />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={PASSWORD_MAX} required />
         </label>
         <label>Confirm password
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={PASSWORD_MAX} required />
+          <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={PASSWORD_MAX} required />
         </label>
         <p className="field-hint">{PASSWORD_MIN} to {PASSWORD_MAX} characters.</p>
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Saving…' : invite ? 'Set password and continue' : 'Update password'}</button>

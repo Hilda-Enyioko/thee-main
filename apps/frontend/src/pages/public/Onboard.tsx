@@ -8,6 +8,7 @@ import type { DistributorType, OnboardBody } from '../../lib/types';
 import { SiteFooter, SiteNav } from '../../components/SiteChrome';
 import '../Onboarding.css';
 import '../../styles/portal.css';
+import PasswordInput from '../../components/PasswordInput';
 
 interface Form {
   legalName: string; tradingName: string; rcNumber: string; email: string; phone: string; address: string;
@@ -140,8 +141,8 @@ export default function Onboard({ kind }: { kind: OrgKind }) {
               <label>Login email<input type="email" value={f.adminEmail} onChange={set('adminEmail')} autoComplete="email" />{err('adminEmail')}</label>
             </div>
             <div className="field-row">
-              <label>Password<input type="password" value={f.password} onChange={set('password')} maxLength={128} autoComplete="new-password" />{err('password') ?? <span className="field-hint">At least 10 characters</span>}</label>
-              <label>Confirm password<input type="password" value={f.confirm} onChange={set('confirm')} maxLength={128} autoComplete="new-password" />{err('confirm')}</label>
+              <label>Password<PasswordInput value={f.password} onChange={set('password')} maxLength={128} autoComplete="new-password" />{err('password') ?? <span className="field-hint">At least 10 characters</span>}</label>
+              <label>Confirm password<PasswordInput value={f.confirm} onChange={set('confirm')} maxLength={128} autoComplete="new-password" />{err('confirm')}</label>
             </div>
 
             <button type="submit" className={`btn-primary confirm-button ${done ? 'is-confirmed' : ''}`} disabled={busy || done}>

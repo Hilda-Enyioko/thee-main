@@ -7,6 +7,7 @@ import type { Kind } from '../../lib/session';
 import { SiteFooter, SiteNav } from '../../components/SiteChrome';
 import '../Login.css';
 import '../../styles/portal.css';
+import PasswordInput from '../../components/PasswordInput';
 
 const COPY: Record<Kind, { overline: string; title: string; sub: string; index: string }> = {
   provider: { overline: 'Provider sign in', title: 'Welcome back.', sub: 'Manage your products, plans and distributor access.', index: 'Provider portal' },
@@ -80,7 +81,7 @@ export default function Login({ kind }: { kind: Kind }) {
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </label>
         <label>Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </label>
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>

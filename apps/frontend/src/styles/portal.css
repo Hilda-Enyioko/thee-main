@@ -2,7 +2,7 @@
    Light theme on the brand palette: black ink and #0035CD blue from the logo,
    white surfaces, grey lines. Button hover fills live in index.css. */
 
-.portal-shell, .boot-screen, .ui-overlay {
+:root {
   --p-bg: #F6F7F9;
   --p-surface: #FFFFFF;
   --p-sunken: #F9FAFB;
@@ -97,9 +97,9 @@
 .ui-check input { width: 16px; height: 16px; accent-color: var(--p-blue); }
 
 /* Password field with a show/hide toggle. */
-.pw-field { position: relative; display: block; }
-.pw-field input { padding-right: 44px !important; }
-.pw-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #667085; cursor: pointer; }
+.pw-field { position: relative; display: block; width: 100%; }
+.pw-field input { width: 100%; padding-right: 44px !important; }
+.pw-toggle { --fill-text: #0A0A0A; position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #667085; cursor: pointer; }
 .pw-toggle:hover { color: #0A0A0A; background: rgba(16, 24, 40, .06); }
 .pw-toggle svg { width: 18px; height: 18px; }
 
@@ -116,7 +116,7 @@
 .portal-button.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .portal-button.file-button.disabled input { cursor: not-allowed; }
 .ui-inline-btn { margin-left: 10px; padding: 4px 12px; font-size: 12px; }
-.link-button { background: none; border: 0; padding: 0; color: var(--p-blue); font: inherit; font-weight: 600; cursor: pointer; text-align: left; border-radius: 0; }
+.link-button { --fill-text: var(--p-blue); background: none; border: 0; padding: 0; color: var(--p-blue); font: inherit; font-weight: 600; cursor: pointer; text-align: left; border-radius: 0; }
 .link-button:hover { text-decoration: underline; }
 .logout-btn { padding: 8px 14px; border: 1px solid #D0D5DD; border-radius: 999px; background: #fff; color: #0A0A0A; font: 500 13px "Poppins", sans-serif; cursor: pointer; }
 
@@ -158,7 +158,7 @@
 .ui-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .ui-toolbar .ui-tabs { margin-bottom: 0; }
 .ui-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-bottom: 16px; background: #EEF0F3; border-radius: 10px; }
-.ui-tabs button { padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--p-muted); font-size: 13px; font-weight: 500; cursor: pointer; }
+.ui-tabs button { --fill-text: var(--p-ink); padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--p-muted); font-size: 13px; font-weight: 500; cursor: pointer; }
 .ui-tabs button:hover { color: var(--p-ink); }
 .ui-tabs button.active { background: var(--p-surface); color: var(--p-ink); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
 .ui-tab-count { margin-left: 6px; color: var(--p-blue); font-size: 12px; font-weight: 600; }
@@ -187,7 +187,7 @@
 .ui-modal-body { padding: 16px 24px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
 .ui-modal-body p { margin: 0 0 14px; }
 .ui-modal > footer { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding: 16px 24px 20px; border-top: 1px solid var(--p-line); }
-.ui-close { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--p-muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.ui-close { --fill-text: var(--p-ink); width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--p-muted); font-size: 22px; line-height: 1; cursor: pointer; }
 .ui-close:hover { background: var(--p-sunken); color: var(--p-ink); }
 
 /* ── Status and boot screens ── */
