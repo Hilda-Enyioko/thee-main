@@ -298,7 +298,7 @@ export interface StaffPayment {
   paidAt: string | null;
 }
 
-export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFORM_REVENUE' | 'SUSPENSE' | 'CASH' | 'PROCESSOR_FEES';
+export type LedgerAccount = 'PROVIDER_PAYABLE' | 'DISTRIBUTOR_PAYABLE' | 'PLATFORM_REVENUE' | 'SUSPENSE' | 'CASH' | 'PROCESSOR_FEES' | 'CLAIMS_HELD';
 
 // Signed balance per account and party. See lib/ledger.ts for display rules.
 // partyName comes only from /staff/ledger: an organisation's trading (or legal)
@@ -351,3 +351,63 @@ export interface CatalogueItem {
   provider: { id: string; name: string };
   accessStatus: GrantStatus | null;
 }
+
+// ── Phase 4: claims ──
+export type ClaimStatus = 'AWAITING_DOCUMENTS' | 'CHECKING' | 'WITH_PROVIDER' | 'APPROVED' | 'FUNDED' | 'SETTLED' | 'DECLINED' | 'WITHDRAWN';
+export interface ClaimPayout { bankName: string; accountName: string; accountNumber: string } // masked except to staff payee
+export interface ClaimDocument { id: string; item: string; format: string }
+export interface Claim {
+  id: string;
+  number: string;
+  policyId: string;
+  mode: KeyMode;
+  channel: 'DASHBOARD' | 'API' | string;
+  status: ClaimStatus;
+  incidentAt: string;
+  description: string;
+  checklist: string[];
+  documents?: ClaimDocument[]; // only when reading one claim
+  payout: ClaimPayout | null;
+  repairEstimate: string | null;
+  repairShop: { name: string; address: string } | null;
+  needsReview?: boolean; // provider and staff only
+  aiFindings?: string[] | null; // provider and staff only; advice, never a decision
+  slaDueAt: string | null;
+  escalated: boolean;
+  approvedAmount: string | null;
+  decisionNote: string | null;
+  hasReceipt: boolean;
+  settlementRef: string | null;
+  settledAt: string | null;
+  createdAt: string;
+}
+export interface FileClaimBody {
+  policyId: string;
+  incidentAt: string;
+  description: string;
+  payout: { bankName: string; accountNumber: string; accountName: string };
+  repairEstimate?: string;
+}
+export interface ClaimPayee {
+  amount: string;
+  payTo: 'CLAIMANT' | 'REPAIR_SHOP';
+  repairShop: { name: string; address: string } | null;
+  account: { bankName: string; accountNumber: string; accountName: string } | null;
+}
+export interface SignedUrl { url: string; expiresAt: string }
+
+export type LedgerTxnType = 'PREMIUM_RECEIVED' | 'PREMIUM_ALLOCATED' | 'SETTLEMENT' | 'REFUND' | 'CLAIM_FUNDED' | 'CLAIM_PAID';
+export interface LedgerEntry {
+  id: string;
+  account: LedgerAccount;
+  partyId: string | null;
+  amount: string; // signed, like balances
+  type: LedgerTxnType;
+  reference: string;
+  policyId: string | null;
+  policyNumber: string | null;
+  createdAt: string;
+}
+
+export type DeliveryStatus = 'PENDING' | 'DELIVERED' | 'FAILED';
+export interface WebhookDelivery { id: string; type: string; status: DeliveryStatus; data: Record<string, unknown>; createdAt: string }

@@ -306,3 +306,4 @@ a.ui-stat:hover { border-color: var(--p-blue-line); box-shadow: 0 4px 12px rgba(
 .chooser-card em { margin-top: 6px; color: #0035CD; font-size: 14px; font-style: normal; font-weight: 600; }
 @media (max-width: 800px) { .chooser-grid, .type-choice { grid-template-columns: 1fr; } }
 .kyc-banner { margin-top: 20px; }
+.ui-overdue { color: var(--p-warn); font-weight: 600; }

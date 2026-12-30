@@ -53,6 +53,8 @@ const TONE: Record<string, 'ok' | 'warn' | 'bad' | 'muted' | 'info'> = {
   ARCHIVED: 'muted', INACTIVE: 'muted',
   PENDING_PAYMENT: 'warn', ISSUING: 'info', ISSUE_FAILED: 'bad', CANCELLED: 'bad', EXPIRED: 'muted',
   SUCCEEDED: 'ok', REVIEW: 'warn', REFUNDED: 'muted',
+  AWAITING_DOCUMENTS: 'warn', CHECKING: 'info', WITH_PROVIDER: 'info', FUNDED: 'info', SETTLED: 'ok', DECLINED: 'bad', WITHDRAWN: 'muted',
+  DELIVERED: 'ok', FAILED: 'bad',
 };
 
 export function Pill({ value, text }: { value: string; text?: string }) {

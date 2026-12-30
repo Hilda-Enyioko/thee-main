@@ -1,6 +1,6 @@
 import { http } from './http';
 import type {
-  ApiKey, CatalogueItem, CreatedApiKey, Customer, KeyMode, LedgerRow, PaymentLink, PaymentStatus, Policy, PolicyAsset,
+  ApiKey, CatalogueItem, Claim, ClaimDocument, ClaimPayee, ClaimStatus, DeliveryStatus, FileClaimBody, LedgerAccount, LedgerEntry, SignedUrl, WebhookDelivery, CreatedApiKey, Customer, KeyMode, LedgerRow, PaymentLink, PaymentStatus, Policy, PolicyAsset,
   PolicyStatus, PublicPolicy, SavedWebhook, StaffPayment, WebhookEndpoint, CursorPage, DistributorQuote, Me, SellableProduct, UpsertCustomerBody, CreatePlanBody, CreateProductBody, GadgetRisk, Grant, GrantStatus, KycDocKind, Member,
   MotorRisk, OnboardBody, OrgForReview, OrgMe, OrgRole, OrgStatus, OrgView, Paginated, Plan, Product,
   ProfileBody, Quote, StaffAccount, StaffRole, TokenPair, UploadTicket, UpdateProductBody, UserStatus,
@@ -13,7 +13,9 @@ export type OrgKind = Exclude<Kind, 'staff'>;
 const base = (k: OrgKind) => (k === 'provider' ? '/providers' : '/distributors');
 
 export interface PageQuery { page?: number; limit?: number }
-export interface PolicyQuery { status?: PolicyStatus; mode?: KeyMode; cursor?: string; limit?: number }
+export interface PolicyQuery { status?: PolicyStatus; mode?: KeyMode; cursor?: string; limit?: number; search?: string }
+export interface ClaimQuery { status?: ClaimStatus; mode?: KeyMode; cursor?: string; limit?: number }
+export interface EntryQuery { mode?: KeyMode; account?: LedgerAccount; partyId?: string; cursor?: string; limit?: number }
 
 // PDFs that need the Authorization header, so a plain link cannot fetch them.
 const blob = (url: string) => http.get<Blob>(url, { responseType: 'blob' }).then((r) => r.data);
@@ -164,3 +166,55 @@ export const staffApi = {
 export function clean<T extends object>(q: T): T {
   return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as T;
 }
+
+// ── Phase 4: claims ──
+// File links and receipts last 5 minutes and every request is logged: fetch
+// them on click, never store them.
+export const distributorClaimsApi = {
+  file: (body: FileClaimBody, idemKey: string) =>
+    data(http.post<Claim>('/distributors/claims', body, { headers: { 'Idempotency-Key': idemKey } })),
+  list: (q: ClaimQuery) => data(http.get<CursorPage<Claim>>('/distributors/claims', { params: clean(q) })),
+  get: (id: string) => data(http.get<Claim>(`/distributors/claims/${id}`)),
+  signUpload: (id: string) => data(http.post<UploadTicket>(`/distributors/claims/${id}/uploads/sign`)),
+  addDocument: (id: string, item: string, publicId: string) =>
+    data(http.post<ClaimDocument>(`/distributors/claims/${id}/documents`, { item, publicId })),
+  submit: (id: string) => data(http.post<Claim>(`/distributors/claims/${id}/submit`)),
+  withdraw: (id: string) => data(http.post<Claim>(`/distributors/claims/${id}/withdraw`)),
+  documentUrl: (id: string, docId: string) => data(http.get<SignedUrl>(`/distributors/claims/${id}/documents/${docId}/url`)),
+  receiptUrl: (id: string) => data(http.get<SignedUrl>(`/distributors/claims/${id}/receipt`)),
+};
+
+export const providerClaimsApi = {
+  list: (q: ClaimQuery) => data(http.get<CursorPage<Claim>>('/providers/claims', { params: clean(q) })),
+  get: (id: string) => data(http.get<Claim>(`/providers/claims/${id}`)),
+  decide: (id: string, body: { decision: 'APPROVED'; amount: string; note?: string } | { decision: 'DECLINED'; note: string }) =>
+    data(http.post<Claim>(`/providers/claims/${id}/decision`, body)),
+  documentUrl: (id: string, docId: string) => data(http.get<SignedUrl>(`/providers/claims/${id}/documents/${docId}/url`)),
+  receiptUrl: (id: string) => data(http.get<SignedUrl>(`/providers/claims/${id}/receipt`)),
+};
+
+export const staffClaimsApi = {
+  list: (q: ClaimQuery) => data(http.get<CursorPage<Claim>>('/staff/claims', { params: clean(q) })),
+  get: (id: string) => data(http.get<Claim>(`/staff/claims/${id}`)),
+  documentUrl: (id: string, docId: string) => data(http.get<SignedUrl>(`/staff/claims/${id}/documents/${docId}/url`)),
+  receiptUrl: (id: string) => data(http.get<SignedUrl>(`/staff/claims/${id}/receipt`)),
+  repairRedirect: (id: string, body: { name: string; address: string }) => data(http.post<Claim>(`/staff/claims/${id}/repair-redirect`, body)),
+  confirmFunds: (id: string, body: { amount: string; reference: string }) => data(http.post<Claim>(`/staff/claims/${id}/funds`, body)),
+  // Every view is logged: call only when the payment screen opens, never cache.
+  payee: (id: string) => data(http.get<ClaimPayee>(`/staff/claims/${id}/payee`)),
+  signReceipt: (id: string) => data(http.post<UploadTicket>(`/staff/claims/${id}/receipt/sign`)),
+  payout: (id: string, body: { receiptPublicId: string; reference: string; payeeVerified: true; repairConfirmed?: boolean }) =>
+    data(http.post<Claim>(`/staff/claims/${id}/payout`, body)),
+};
+
+// ── Phase 4: history ──
+export const ledgerHistoryApi = {
+  provider: (q: EntryQuery) => data(http.get<CursorPage<LedgerEntry>>('/providers/ledger/entries', { params: clean(q) })),
+  distributor: (q: EntryQuery) => data(http.get<CursorPage<LedgerEntry>>('/distributors/ledger/entries', { params: clean(q) })),
+  staff: (q: EntryQuery) => data(http.get<CursorPage<LedgerEntry>>('/staff/ledger/entries', { params: clean(q) })),
+};
+
+export const webhookDeliveriesApi = {
+  list: (q: { mode?: KeyMode; status?: DeliveryStatus; cursor?: string; limit?: number }) =>
+    data(http.get<CursorPage<WebhookDelivery>>('/distributors/webhook/deliveries', { params: clean(q) })),
+};
