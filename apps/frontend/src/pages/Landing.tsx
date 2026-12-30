@@ -22,7 +22,7 @@ function HeroBackground() {
 }
 
 export default function Landing() {
-  const [loaded, setLoaded] = useState(false), [progress, setProgress] = useState(0), [menuOpen, setMenuOpen] = useState(false), [inquirySent, setInquirySent] = useState(false), [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [loaded, setLoaded] = useState(false), [progress, setProgress] = useState(0), [menuOpen, setMenuOpen] = useState(false), [inquirySent, setInquirySent] = useState(false), [theme, setTheme] = useState<"dark" | "light">("light");
   const preload = useRef<HTMLVideoElement>(null), preloadDone = useRef(false);
   useEffect(() => {
     const video = preload.current;
