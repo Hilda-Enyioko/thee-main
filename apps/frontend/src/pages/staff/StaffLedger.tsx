@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useSession } from '../../context/SessionContext';
-import { staffApi } from '../../lib/api';
+import { ledgerHistoryApi, staffApi } from '../../lib/api';
 import { errorText, statusOf } from '../../lib/http';
 import { money, toMoney } from '../../lib/format';
 import { displayBalance, isZero } from '../../lib/ledger';
 import { useAction, useLoad } from '../../lib/useLoad';
-import type { KeyMode, LedgerRow } from '../../lib/types';
+import type { KeyMode, LedgerAccount, LedgerEntry, LedgerRow } from '../../lib/types';
 import { PageHeader } from '../../components/PortalShell';
 import LedgerTable from '../../components/LedgerTable';
+import LedgerHistory from '../../components/LedgerHistory';
 import { Async, Banner, Button, Card, Field, Modal, PageIntro, Tabs } from '../../components/ui';
+
+const ALL_ACCOUNTS: LedgerAccount[] = ['PROVIDER_PAYABLE', 'DISTRIBUTOR_PAYABLE', 'PLATFORM_REVENUE', 'CLAIMS_HELD', 'SUSPENSE', 'CASH', 'PROCESSOR_FEES'];
 
 export default function StaffLedger() {
   const { viewer } = useSession();
@@ -27,10 +30,14 @@ export default function StaffLedger() {
     return r.partyName ?? `${r.partyId.slice(0, 8)}…`;
   };
 
+  // Entries carry only a party id; names come from the balance rows.
+  const names = new Map(rows.filter((r) => r.partyId && r.partyName).map((r) => [r.partyId!, r.partyName!]));
+  const entryParty = (e: LedgerEntry) => (e.partyId ? names.get(e.partyId) ?? `${e.partyId.slice(0, 8)}…` : null);
+
   return (
     <>
       <PageHeader eyebrow="Staff console" title="Ledger" />
-      <PageIntro>Balances by account and party. Payables show what is owed. Transaction history is not available yet.</PageIntro>
+      <PageIntro>Balances by account and party. Payables show what is owed. Claim money held is what insurers have sent for approved claims and not yet paid out.</PageIntro>
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
       <div className="ui-toolbar">
         <Tabs value={mode} onChange={(m) => { setMode(m); setNotice(null); }} options={[{ value: 'LIVE', label: 'Live' }, { value: 'SANDBOX', label: 'Sandbox' }]} />
@@ -39,6 +46,9 @@ export default function StaffLedger() {
         <Async loading={ledger.loading && !ledger.data} error={ledger.status === 403 ? 'Only Admins and Super Admins can view the ledger.' : ledger.error} onRetry={ledger.reload}>
           <LedgerTable rows={rows} party={party} />
         </Async>
+      </Card>
+      <Card title="History">
+        <LedgerHistory fetch={ledgerHistoryApi.staff} mode={mode} accounts={ALL_ACCOUNTS} party={entryParty} />
       </Card>
       {superAdmin ? (
         <Card title="Record a settlement">
