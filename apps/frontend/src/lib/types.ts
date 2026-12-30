@@ -157,7 +157,6 @@ export interface UpdateProductBody {
 export interface CreatePlanBody {
   name: string;
   coverAmount: string;
-  installmentsOk?: boolean;
   pricingRule: PricingRule;
 }
 

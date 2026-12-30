@@ -97,14 +97,13 @@ export default function ProductDetail() {
             <p className="ui-hint">Plans cannot be edited. To change a price or cover, add a new plan and deactivate the old one.</p>
             {p.plans.length === 0 ? <Empty title="No plans yet" /> : (
               <table className="portal-table">
-                <thead><tr><th>Plan</th><th>Cover</th><th>Pricing</th><th>Instalments</th><th>Status</th><th /></tr></thead>
+                <thead><tr><th>Plan</th><th>Cover</th><th>Pricing</th><th>Status</th><th /></tr></thead>
                 <tbody>
                   {p.plans.map((plan) => (
                     <tr key={plan.id}>
                       <td>{plan.name}</td>
                       <td>{money(plan.coverAmount)}</td>
                       <td>{pricingText(plan.pricingRule)}</td>
-                      <td>{plan.installmentsOk ? 'Allowed' : 'No'}</td>
                       <td><Pill value={plan.active ? 'ACTIVE' : 'INACTIVE'} /></td>
                       <td className="ui-row-actions">
                         <Button variant="secondary" onClick={() => setQuoting(plan)}>Quote</Button>
@@ -193,7 +192,7 @@ function EditProduct({ product, onClose, onSaved }: { product: Product; onClose:
 }
 
 function AddPlan({ productId, onClose, onAdded }: { productId: string; onClose: () => void; onAdded: (p: Plan) => void }) {
-  const [f, setF] = useState({ name: '', cover: '', kind: 'FLAT' as PricingRule['kind'], premium: '', rate: '', min: '', max: '', installmentsOk: false });
+  const [f, setF] = useState({ name: '', cover: '', kind: 'FLAT' as PricingRule['kind'], premium: '', rate: '', min: '', max: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const action = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -221,7 +220,7 @@ function AddPlan({ productId, onClose, onAdded }: { productId: string; onClose: 
     }
     setErrors(e);
     if (Object.keys(e).length || !pricingRule || !coverAmount) return;
-    const plan = await action.run(() => providerApi.addPlan(productId, { name: f.name.trim(), coverAmount, installmentsOk: f.installmentsOk, pricingRule: pricingRule! }));
+    const plan = await action.run(() => providerApi.addPlan(productId, { name: f.name.trim(), coverAmount, pricingRule: pricingRule! }));
     if (plan) onAdded(plan);
   };
 
@@ -250,10 +249,6 @@ function AddPlan({ productId, onClose, onAdded }: { productId: string; onClose: 
             <Field label="Maximum premium (₦) · optional" error={errors.max}><input inputMode="decimal" value={f.max} onChange={set('max')} placeholder="400000" /></Field>
           </>
         )}
-        <label className="ui-check portal-field-full">
-          <input type="checkbox" checked={f.installmentsOk} onChange={(e) => setF({ ...f, installmentsOk: e.target.checked })} />
-          Allow customers to pay in instalments
-        </label>
       </div>
     </Modal>
   );

@@ -106,7 +106,6 @@ function ProductSteps({ productId, planId, customerId, onPlan, onCustomer }: {
                       <strong>{x.name}</strong>
                       <b>{money(x.coverAmount)} cover</b>
                       <span>{pricingText(x.pricingRule)}</span>
-                      {x.installmentsOk ? <span>Instalments available</span> : null}
                     </label>
                   ))}
                 </div>
