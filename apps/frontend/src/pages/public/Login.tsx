@@ -105,7 +105,7 @@ export default function Login({ kind }: { kind: Kind }) {
   if (staff) {
     return (
       <div className="login-page auth-page staff-auth-page">
-        <nav className="staff-auth-nav"><Link to="/"><span>the</span>einsurance</Link><small>Internal access</small></nav>
+        <nav className="staff-auth-nav"><Link to="/" aria-label="TheeInsurance home"><img src="/logo.png" alt="TheeInsurance" width={140} height={31} /></Link><small>Internal access</small></nav>
         <main className="auth-shell">
           <aside className="staff-auth-aside">
             <span>{copy.index}</span>
