@@ -21,6 +21,7 @@ import Products, { NewProduct } from './pages/provider/Products';
 import ProductDetail from './pages/provider/ProductDetail';
 import AccessInbox from './pages/provider/AccessInbox';
 import ProviderPolicies from './pages/provider/Policies';
+import { ProviderClaimDetail, ProviderClaims } from './pages/provider/Claims';
 import Balance from './pages/org/Balance';
 
 import Catalogue from './pages/distributor/Catalogue';
@@ -88,6 +89,8 @@ export default function App() {
                 <Route path="products/:id" element={<ProductDetail />} />
                 <Route path="access" element={<AccessInbox />} />
                 <Route path="policies" element={<ProviderPolicies />} />
+                <Route path="claims" element={<ProviderClaims />} />
+                <Route path="claims/:id" element={<ProviderClaimDetail />} />
                 <Route element={<RequireOrgAdmin />}><Route path="balance" element={<Balance />} /></Route>
               </Route>
             </Route>

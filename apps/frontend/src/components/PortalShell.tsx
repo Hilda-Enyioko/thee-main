@@ -26,7 +26,7 @@ function navFor(kind: Kind, status: OrgStatus | undefined, isAdmin: boolean, sta
   const items: NavItem[] = [{ to: root, label: 'Overview', end: true }];
   if (needsKyc) items.push({ to: `${root}/kyc`, label: 'Verification' });
   if (kind === 'provider' && approved) {
-    items.push({ to: `${root}/products`, label: 'Products' }, { to: `${root}/access`, label: 'Access requests' }, { to: `${root}/policies`, label: 'Policies' });
+    items.push({ to: `${root}/products`, label: 'Products' }, { to: `${root}/access`, label: 'Access requests' }, { to: `${root}/policies`, label: 'Policies' }, { to: `${root}/claims`, label: 'Claims' });
   }
   if (kind === 'distributor') {
     items.push({ to: `${root}/catalogue`, label: 'Catalogue' });
