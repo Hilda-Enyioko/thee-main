@@ -27,7 +27,7 @@ const envSchema = z
     MAIL_FROM: z
       .string()
       .min(3)
-      .default('TheeInsurance <no-reply@example.com>'),
+      .default('TheeInsurance <support@theeinsurance.com.ng>'),
     RESEND_API_KEY: z.string().min(1).optional(),
     BACHS_SANDBOX_API_KEY: z.string().startsWith('sk_sandbox_').optional(),
     BACHS_SANDBOX_WEBHOOK_SECRET: z.string().min(1).optional(),
@@ -42,6 +42,7 @@ const envSchema = z
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     CLAIMS_AI_MODEL: z.string().default('claude-haiku-5-5'),
     API_URL: z.url().default('http://localhost:3000'),
+    PRIVACY_EMAIL: z.email(),
   })
   .refine((e) => e.NODE_ENV !== 'production' || !!e.RESEND_API_KEY, {
     message: 'required in production',

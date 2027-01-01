@@ -3,11 +3,11 @@ import { Type } from 'class-transformer';
 import {
   Equals,
   IsDefined,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
@@ -15,10 +15,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NormalizedEmail } from '../../common/dto/normalized-email.decorator';
+import { CONSENT_VERSION } from '../consent';
 
 export class ConsentDto {
   @Equals(true) accepted!: boolean;
-  @Matches(/^[A-Za-z0-9._-]{1,40}$/) noticeVersion!: string;
+  @IsIn([CONSENT_VERSION]) noticeVersion!: string;
 }
 
 export class UpsertCustomerDto {

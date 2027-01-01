@@ -34,4 +34,5 @@ export class PolicyListQueryDto {
   @IsOptional() @IsEnum(KeyMode) mode?: KeyMode; // dashboard users only
   @IsOptional() @IsUUID() cursor?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 20;
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(100) search?: string;
 }

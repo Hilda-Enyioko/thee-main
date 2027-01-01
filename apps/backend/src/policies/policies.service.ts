@@ -21,6 +21,7 @@ import { QuotesService } from '../quotes/quotes.service';
 import { parseAsset } from './asset';
 import type { CreatePolicyDto, PolicyListQueryDto } from './dto/policy.dto';
 import { effectiveStatus, toPolicyView, type PolicyView } from './policy.views';
+import { buildSearchText, searchWhere } from './search';
 
 const ABANDONED_MS = 60 * 60_000;
 type Tx = Prisma.TransactionClient;
@@ -67,12 +68,16 @@ export class PoliciesService {
       dto.asset,
     );
 
+    const policyNumber = `TI-${new Date().getUTCFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`;
+    const providerName = providers.get(quote.providerId)?.name ?? '';
+    const distributorName = distributors.get(p.orgId)?.name ?? '';
+
     try {
       return await this.prisma.$transaction(async (tx) => {
         await this.releaseAsset(tx, quote.mode, assetKey);
         const row = await tx.policy.create({
           data: {
-            number: `TI-${new Date().getUTCFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`,
+            number: policyNumber,
             mode: quote.mode,
             quoteId: quote.id,
             quoteValidUntil: quote.validUntil,
@@ -81,8 +86,8 @@ export class PoliciesService {
             productType: product.type,
             productName: product.name,
             planName: plan.name,
-            providerName: providers.get(quote.providerId)?.name ?? '',
-            distributorName: distributors.get(p.orgId)?.name ?? '',
+            providerName,
+            distributorName,
             holderName: customer.fullName,
             holderEmail: customer.customer.email,
             holderPhone: customer.phone,
@@ -98,6 +103,19 @@ export class PoliciesService {
             durationMonths: quote.durationMonths,
             adapterKey: quote.adapterKey,
             adapterRef: quote.adapterRef,
+            searchText: buildSearchText([
+              policyNumber,
+              product.type,
+              product.name,
+              plan.name,
+              providerName,
+              distributorName,
+              customer.fullName,
+              customer.customer.email,
+              customer.phone,
+              assetKey,
+              quote.adapterRef,
+            ]),
           },
         });
         await this.audit.record(tx, {
@@ -122,9 +140,11 @@ export class PoliciesService {
   async list(scope: Prisma.PolicyWhereInput, q: PolicyListQueryDto) {
     const rows = await this.prisma.policy.findMany({
       where: {
-        ...scope,
-        ...(q.status && { status: q.status }),
-        ...(q.cursor && { id: { lt: q.cursor } }),
+        AND: [
+          scope,
+          q.search ? searchWhere(q.search) : {},
+          { status: q.status, ...(q.cursor && { id: { lt: q.cursor } }) },
+        ],
       },
       orderBy: { id: 'desc' },
       take: q.limit + 1,
