@@ -23,6 +23,7 @@ import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.module';
 import { ClaimsModule } from './claims/claims.module';
 import { AutomationModule } from './automation/automation.module';
+import { PortalModule } from './portal/portal.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { AutomationModule } from './automation/automation.module';
     PartnerWebhooksModule,
     ClaimsModule,
     AutomationModule,
+    PortalModule,
   ],
 })
 export class AppModule {}

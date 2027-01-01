@@ -28,5 +28,6 @@ import { LedgerModule } from '../ledger/ledger.module';
     StaffClaimsController,
   ],
   providers: [ClaimsService, ClaimCheckService, ClaimNotifier, ClaimsProcessor],
+  exports: [ClaimsService],
 })
 export class ClaimsModule {}

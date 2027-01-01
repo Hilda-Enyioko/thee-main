@@ -168,6 +168,11 @@ enum ReminderKind {
   RENEWAL_1
 }
 
+enum SupportStatus {
+  OPEN
+  RESOLVED
+}
+
 // ───────────── Auth Token ─────────────
 model AuthToken {
   id        String        @id @default(uuid(7)) @db.Uuid
@@ -188,7 +193,7 @@ model AuthToken {
 model StaffUser {
   id           String     @id @default(uuid(7)) @db.Uuid
   email        String     @unique
-  passwordHash String?     @map("password_hash")
+  passwordHash String?    @map("password_hash")
   fullName     String     @map("full_name")
   role         StaffRole
   status       UserStatus @default(ACTIVE)
@@ -363,8 +368,9 @@ model Customer {
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
-  providers    CustomerProvider[]
-  distributors CustomerDistributor[]
+  providers       CustomerProvider[]
+  distributors    CustomerDistributor[]
+  supportRequests SupportRequest[]
 
   @@unique([mode, email])
   @@index([phone])
@@ -580,7 +586,7 @@ model Policy {
   claims            Claim[]
   reminders         Reminder[]
   searchText        String       @default("") @map("search_text")
-  
+
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "policies_search")
   @@index([distributorId, mode, id])
   @@index([providerId, mode, id])
@@ -641,9 +647,9 @@ model LedgerEntry {
 
   @@index([mode, account, partyId])
   @@index([transactionId])
-  @@map("ledger_entries")
   @@index([mode, partyId, id])
   @@index([mode, id])
+  @@map("ledger_entries")
 }
 
 model WebhookEndpoint {
@@ -739,4 +745,36 @@ model Reminder {
 
   @@unique([policyId, kind])
   @@map("reminders")
+}
+
+model OtpChallenge {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  email      String
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@index([createdAt])
+  @@map("otp_challenges")
+}
+
+model SupportRequest {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  customerId   String        @map("customer_id") @db.Uuid
+  policyId     String?       @map("policy_id") @db.Uuid
+  subject      String
+  message      String
+  status       SupportStatus @default(OPEN)
+  response     String?
+  resolvedById String?       @map("resolved_by_id") @db.Uuid
+  resolvedAt   DateTime?     @map("resolved_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  customer     Customer      @relation(fields: [customerId], references: [id])
+
+  @@index([customerId, id])
+  @@index([status, id])
+  @@map("support_requests")
 }

@@ -39,6 +39,6 @@ import { PartnerWebhooksModule } from '../partner-webhooks/partner-webhooks.modu
     IssuanceProcessor,
     CertificateService,
   ],
-  exports: [PoliciesService, IssuanceQueue],
+  exports: [PoliciesService, IssuanceQueue, CertificateService],
 })
 export class PoliciesModule {}

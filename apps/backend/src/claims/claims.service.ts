@@ -8,7 +8,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { randomBytes } from 'node:crypto';
-import { actorOf, AuditService } from '../audit/audit.service';
+import { AuditService, toActor, type Actor } from '../audit/audit.service';
 import {
   modeOf,
   type DistributorPrincipal,
@@ -16,7 +16,12 @@ import {
   type ProviderPrincipal,
 } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/prisma-errors';
-import { Prisma, type Claim } from '../generated/prisma/client';
+import {
+  Prisma,
+  type Claim,
+  type ClaimChannel,
+  type Policy,
+} from '../generated/prisma/client';
 import { PoliciesService } from '../policies/policies.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
@@ -54,12 +59,23 @@ export class ClaimsService {
   }
 
   async file(p: DistributorPrincipal, dto: FileClaimDto) {
-    if (p.orgStatus !== 'APPROVED')
+    if (p.orgStatus !== 'APPROVED') {
       throw new ForbiddenException('Your organisation must be approved');
+    }
     const policy = await this.policies.getRow({
       id: dto.policyId,
       ...this.policies.scopeFor(p),
     });
+    return this.createFor(policy, dto, p, p.apiKey ? 'API' : 'DASHBOARD');
+  }
+
+  /** The caller must already have checked that the actor may claim on this policy. */
+  async createFor(
+    policy: Policy,
+    dto: FileClaimDto,
+    actor: Principal | Actor,
+    channel: ClaimChannel,
+  ) {
     const at = new Date(dto.incidentAt);
     const covered =
       ['ACTIVE', 'EXPIRED'].includes(policy.status) &&
@@ -68,10 +84,11 @@ export class ClaimsService {
       at >= policy.startsAt &&
       at <= policy.endsAt &&
       at <= new Date();
-    if (!covered)
+    if (!covered) {
       throw new ConflictException(
         'The incident is not within an issued cover period',
       );
+    }
 
     const quote = await this.prisma.quote.findUniqueOrThrow({
       where: { id: policy.quoteId },
@@ -90,7 +107,7 @@ export class ClaimsService {
             distributorId: policy.distributorId,
             providerId: policy.providerId,
             mode: policy.mode,
-            channel: p.apiKey ? 'API' : 'DASHBOARD',
+            channel,
             incidentAt: at,
             description: dto.description,
             checklist: terms.claimDocuments ?? [],
@@ -100,17 +117,18 @@ export class ClaimsService {
           },
         });
         await this.audit.record(tx, {
-          ...actorOf(p),
+          ...toActor(actor),
           action: 'claim.filed',
           entityType: 'claim',
           entityId: row.id,
-          after: { policyId: policy.id, channel: row.channel },
+          after: { policyId: policy.id, channel },
         });
         return toClaimView(row);
       });
     } catch (e) {
-      if (isUniqueViolation(e))
+      if (isUniqueViolation(e)) {
         throw new ConflictException('This policy already has an open claim');
+      }
       throw e;
     }
   }
@@ -153,8 +171,9 @@ export class ClaimsService {
     if (dto.item !== 'OTHER' && !claim.checklist.includes(dto.item)) {
       throw new BadRequestException('item must be on the checklist, or OTHER');
     }
-    if (claim.documents.length >= MAX_DOCUMENTS)
+    if (claim.documents.length >= MAX_DOCUMENTS) {
       throw new ConflictException('Too many documents');
+    }
     const file = await this.uploads.verifyClaimFile(DOCS(id), dto.publicId);
     try {
       const d = await this.prisma.claimDocument.create({
@@ -162,14 +181,19 @@ export class ClaimsService {
       });
       return { id: d.id, item: d.item, format: d.format };
     } catch (e) {
-      if (isUniqueViolation(e))
+      if (isUniqueViolation(e)) {
         throw new ConflictException('This file is already attached');
+      }
       throw e;
     }
   }
 
-  async submit(p: DistributorPrincipal, id: string) {
-    const claim = await this.get(this.distributorScope(p), id);
+  submit(p: DistributorPrincipal, id: string) {
+    return this.submitScoped(this.distributorScope(p), p, id);
+  }
+
+  async submitScoped(scope: Scope, actor: Principal | Actor, id: string) {
+    const claim = await this.get(scope, id);
     const have = new Set(claim.documents.map((d) => d.item));
     const missing = claim.checklist.filter((x) => !have.has(x));
     if (missing.length || !have.size) {
@@ -178,20 +202,11 @@ export class ClaimsService {
       );
     }
     const now = new Date();
-    const row = await this.move(p, id, 'AWAITING_DOCUMENTS', {
+    const row = await this.move(actor, id, 'AWAITING_DOCUMENTS', {
       status: 'CHECKING',
       submittedAt: now,
       slaDueAt: new Date(now.getTime() + claim.slaHours * 3_600_000),
     });
-    if (row.payout) {
-      const { accountNumber } = row.payout as { accountNumber: string };
-      await this.notifier.notify(
-        row,
-        ['holder'],
-        `A claim was filed with payout account ending ${accountNumber.slice(-4)}. Contact us if this is not yours.`,
-      );
-    }
-    // If this enqueue is lost, the claims sweep picks the claim up again.
     await this.queue.add(
       'check',
       { id },
@@ -203,13 +218,30 @@ export class ClaimsService {
         backoff: { type: 'exponential', delay: 30_000 },
       },
     );
+    const { accountNumber } = row.payout as { accountNumber: string };
+    await this.notifier.notify(
+      row,
+      ['holder'],
+      `A claim was submitted with payout account ending ${accountNumber.slice(-4)}. Contact us if this is not yours.`,
+    );
+    if (row.channel === 'PORTAL') {
+      await this.notifier.notify(
+        row,
+        ['distributor'],
+        `Your customer filed claim ${row.number} through the portal.`,
+      );
+    }
     return toClaimView(row);
   }
 
   async withdraw(p: DistributorPrincipal, id: string) {
-    await this.get(this.distributorScope(p), id);
+    return this.withdrawScoped(this.distributorScope(p), p, id);
+  }
+
+  async withdrawScoped(scope: Scope, actor: Principal | Actor, id: string) {
+    await this.get(scope, id);
     return toClaimView(
-      await this.move(p, id, 'AWAITING_DOCUMENTS', { status: 'WITHDRAWN' }),
+      await this.move(actor, id, 'AWAITING_DOCUMENTS', { status: 'WITHDRAWN' }),
     );
   }
 
@@ -278,7 +310,7 @@ export class ClaimsService {
   }
 
   async fileUrl(
-    actor: Principal,
+    actor: Principal | Actor,
     scope: Scope,
     id: string,
     documentId?: string,
@@ -292,7 +324,7 @@ export class ClaimsService {
     if (!doc) throw new NotFoundException('File not found');
     await this.prisma.$transaction((tx) =>
       this.audit.record(tx, {
-        ...actorOf(actor),
+        ...toActor(actor),
         action: 'claim.file.viewed',
         entityType: 'claim',
         entityId: id,
@@ -303,12 +335,13 @@ export class ClaimsService {
   }
 
   private expect(c: Claim, status: Claim['status']): void {
-    if (c.status !== status)
+    if (c.status !== status) {
       throw new ConflictException(`This claim is ${c.status.toLowerCase()}`);
+    }
   }
 
   private move(
-    actor: Principal,
+    actor: Principal | Actor,
     id: string,
     from: Claim['status'],
     data: Prisma.ClaimUpdateManyMutationInput,
@@ -320,7 +353,7 @@ export class ClaimsService {
 
   private async apply(
     tx: Prisma.TransactionClient,
-    actor: Principal,
+    actor: Principal | Actor,
     id: string,
     from: Claim['status'],
     data: Prisma.ClaimUncheckedUpdateManyInput,
@@ -329,11 +362,12 @@ export class ClaimsService {
       where: { id, status: from },
       data,
     });
-    if (count !== 1)
+    if (count !== 1) {
       throw new ConflictException('The claim has changed, reload it');
+    }
     const row = await tx.claim.findUniqueOrThrow({ where: { id } });
     await this.audit.record(tx, {
-      ...actorOf(actor),
+      ...toActor(actor),
       action: 'claim.updated',
       entityType: 'claim',
       entityId: id,

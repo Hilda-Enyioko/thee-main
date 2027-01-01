@@ -25,6 +25,11 @@ export function actorOf(p: Principal): {
     : { actorType: 'DISTRIBUTOR_USER', actorId: p.id };
 }
 
+export type Actor = { actorType: ActorType; actorId: string };
+
+export const toActor = (a: Principal | Actor): Actor =>
+  'actorType' in a ? a : actorOf(a);
+
 @Injectable()
 export class AuditService {
   async record(tx: Prisma.TransactionClient, e: AuditEntry): Promise<void> {

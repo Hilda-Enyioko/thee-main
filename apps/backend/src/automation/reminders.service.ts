@@ -69,6 +69,10 @@ export class RemindersService {
       where: { status: 'ACTIVE', endsAt: { lt: new Date() } },
       data: { status: 'EXPIRED' },
     });
+
+    await this.prisma.otpChallenge.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - 24 * 3_600_000) } },
+    });
   }
 
   private dun(p: Policy, kind: ReminderKind): Promise<void> {
