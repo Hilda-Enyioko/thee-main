@@ -18,5 +18,6 @@ Object.assign(process.env, {
   BACHS_SANDBOX_WEBHOOK_SECRET: 'whsec_test',
   BACHS_FORCE_SANDBOX: 'true',
   WEBHOOK_SIGNING_KEY: 'w'.repeat(40),
+  PRIVACY_EMAIL: 'privacy@test.dev',
 });
 delete process.env.RESEND_API_KEY;

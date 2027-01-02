@@ -76,6 +76,11 @@ export class ClaimPaymentsService {
 
   async pay(a: StaffPrincipal, id: string, dto: PayClaimDto) {
     const c = await this.load(id, ['FUNDED']);
+    if (c.transferredAt) {
+      throw new ConflictException(
+        'Money has already moved through Bachs, release it from there',
+      );
+    }
     if (!c.payout && !c.repairShop) {
       throw new ConflictException(
         'There is no payout account or repair shop on this claim',
