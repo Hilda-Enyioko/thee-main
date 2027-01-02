@@ -10,7 +10,7 @@ import {
 import { Access, CurrentPrincipal } from '../auth/auth.decorators';
 import type { StaffPrincipal } from '../auth/auth.types';
 import { ClaimPaymentsService } from './claim-payments.service';
-import { FundClaimDto, PayClaimDto, RepairShopDto } from './dto/claim.dto';
+import { PayClaimDto, RepairShopDto } from './dto/claim.dto';
 
 const MONEY = { kind: 'staff', roles: ['SUPER_ADMIN'] } as const;
 const STAFF = {
@@ -22,17 +22,6 @@ const Id = () => Param('id', ParseUUIDPipe);
 @Controller('staff/claims')
 export class ClaimPaymentsController {
   constructor(private readonly payments: ClaimPaymentsService) {}
-
-  @Access(MONEY)
-  @Post(':id/funds')
-  @HttpCode(200)
-  fund(
-    @CurrentPrincipal() a: StaffPrincipal,
-    @Id() id: string,
-    @Body() d: FundClaimDto,
-  ) {
-    return this.payments.fund(a, id, d);
-  }
 
   @Access(STAFF)
   @Post(':id/repair-redirect')

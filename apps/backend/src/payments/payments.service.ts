@@ -17,7 +17,7 @@ import { IssuanceQueue } from '../policies/issuance.queue';
 import { PoliciesService } from '../policies/policies.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RemindersService } from '../automation/reminders.service';
-import { BachsClient } from './bachs.client';
+import { BachsClient } from './bachs/bachs.client';
 
 export interface BachsEvent {
   id: string;

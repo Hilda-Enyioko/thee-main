@@ -34,6 +34,8 @@ import { verifyBachsSignature } from './bachs-signature';
 import { PaymentsService, type BachsEvent } from './payments.service';
 import { validPayToken } from '../automation/pay-token';
 import { PoliciesService } from '../policies/policies.service';
+import { ClaimFundingService } from '../claims/money/claim-funding.service';
+import { ClaimPayoutService } from '../claims/money/claim-payout.service';
 
 export class RefundDto {
   @IsString() @MinLength(4) @MaxLength(100) reference!: string;
@@ -60,6 +62,8 @@ export class PaymentsController {
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigService<Env, true>,
     private readonly policies: PoliciesService,
+    private readonly payouts: ClaimPayoutService,
+    private readonly funding: ClaimFundingService,
   ) {}
 
   @Access({ kind: 'distributor', apiScope: 'payments:write' })
@@ -99,7 +103,10 @@ export class PaymentsController {
     }
     const body: unknown = JSON.parse(req.rawBody.toString('utf8'));
     if (!isEvent(body)) throw new BadRequestException('Invalid event');
-    await this.payments.handle(live ? 'LIVE' : 'SANDBOX', body);
+    const mode = live ? 'LIVE' : 'SANDBOX';
+    if (await this.payouts.handle(body)) return { received: true };
+    if (await this.funding.handle(mode, body)) return { received: true };
+    await this.payments.handle(mode, body);
     return { received: true };
   }
 

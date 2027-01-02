@@ -267,7 +267,7 @@ export class ClaimsService {
             tx.claim.aggregate({
               where: {
                 policyId: claim.policyId,
-                status: { in: ['APPROVED', 'FUNDED', 'SETTLED'] },
+                status: { in: ['APPROVED', 'FUNDED', 'SETTLED', 'PAYING'] },
               },
               _sum: { approvedAmount: true },
             }),
@@ -298,7 +298,7 @@ export class ClaimsService {
       await this.notifier.notify(
         row,
         ['provider'],
-        `Send NGN ${row.approvedAmount!.toFixed(2)} to TheeInsurance, quoting ${row.number}.`,
+        `Claim ${row.number} is approved for NGN ${row.approvedAmount!.toFixed(2)}. Pay it from your claims queue.`,
       );
       await this.notifier.notify(
         row,

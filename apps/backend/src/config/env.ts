@@ -43,6 +43,15 @@ const envSchema = z
     CLAIMS_AI_MODEL: z.string().default('claude-haiku-5-5'),
     API_URL: z.url().default('http://localhost:3000'),
     PRIVACY_EMAIL: z.email(),
+    CLAIM_PAYIN_FEE_BPS: z.coerce.number().int().min(0).max(1000).default(150),
+    CLAIM_PAYIN_FEE_CAP: z
+      .string()
+      .regex(/^\d+(\.\d{1,2})?$/)
+      .default('2000'),
+    BACHS_PAYOUT_FEE: z
+      .string()
+      .regex(/^\d+(\.\d{1,2})?$/)
+      .default('100'),
   })
   .refine((e) => e.NODE_ENV !== 'production' || !!e.RESEND_API_KEY, {
     message: 'required in production',

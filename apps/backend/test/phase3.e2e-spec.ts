@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { BachsClient } from '../src/payments/bachs.client';
+import { BachsClient } from '../src/payments/bachs/bachs.client';
 import { IssuanceService } from '../src/policies/issuance.service';
 import {
   API,

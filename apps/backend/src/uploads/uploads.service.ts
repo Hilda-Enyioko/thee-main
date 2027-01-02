@@ -214,4 +214,20 @@ export class UploadsService {
     if (!res.ok) throw new Error(`Download failed: ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   }
+
+  uploadPdf(publicId: string, file: Buffer): Promise<void> {
+    return new Promise((resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            public_id: publicId,
+            type: 'authenticated',
+            resource_type: 'image',
+            format: 'pdf',
+          },
+          (err) => (err ? reject(new Error(err.message)) : resolve()),
+        )
+        .end(file);
+    });
+  }
 }

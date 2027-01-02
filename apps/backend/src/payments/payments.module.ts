@@ -3,9 +3,10 @@ import { LedgerModule } from '../ledger/ledger.module';
 import { PaymentsController } from './payments.controller';
 import { PoliciesModule } from '../policies/policies.module';
 import { PaymentsService } from './payments.service';
-import { BachsClient } from './bachs.client';
 import { PartnerWebhooksModule } from '../partner-webhooks/partner-webhooks.module';
 import { AutomationModule } from '../automation/automation.module';
+import { BachsModule } from './bachs/bachs.module';
+import { ClaimsModule } from '../claims/claims.module';
 
 @Module({
   imports: [
@@ -13,8 +14,10 @@ import { AutomationModule } from '../automation/automation.module';
     LedgerModule,
     PartnerWebhooksModule,
     PoliciesModule,
+    BachsModule,
+    ClaimsModule,
   ],
   controllers: [PaymentsController],
-  providers: [PaymentsService, BachsClient],
+  providers: [PaymentsService],
 })
 export class PaymentsModule {}

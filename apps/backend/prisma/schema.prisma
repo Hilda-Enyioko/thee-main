@@ -146,12 +146,21 @@ enum ClaimStatus {
   SETTLED
   WITHDRAWN
   FUNDED
+  PAYING
 }
 
 enum ClaimChannel {
   DASHBOARD
   API
   PORTAL
+}
+
+
+enum FundingStatus {
+  PENDING
+  SUCCEEDED
+  REVIEW
+  EXPIRED
 }
 
 enum AiVerdict {
@@ -710,9 +719,17 @@ model Claim {
   settledAt      DateTime?       @map("settled_at")
   fundingRef     String?         @map("funding_ref")
   fundedAt       DateTime?       @map("funded_at")
+  payeeAccountId     String?   @map("payee_account_id")
+  payeeDestinationId String?   @map("payee_destination_id")
+  payeeName          String?   @map("payee_name")
+  payoutAttempt      Int       @default(0) @map("payout_attempt")
+  payoutRef          String?   @unique @map("payout_ref")
+  payoutError        String?   @map("payout_error")
+  transferredAt      DateTime? @map("transferred_at")
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
   policy         Policy          @relation(fields: [policyId], references: [id])
+  fundings       ClaimFunding[]
   documents      ClaimDocument[]
 
   @@index([distributorId, mode, id])
@@ -734,6 +751,24 @@ model ClaimDocument {
 
   @@index([claimId])
   @@map("claim_documents")
+}
+
+model ClaimFunding {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  claimId     String        @map("claim_id") @db.Uuid
+  gatewayMode KeyMode       @map("gateway_mode")
+  status      FundingStatus @default(PENDING)
+  amount      Decimal       @db.Decimal(18, 2) // what the provider is charged
+  checkoutId  String?       @unique @map("checkout_id")
+  checkoutUrl String?       @map("checkout_url")
+  chargeId    String?       @map("charge_id")
+  expiresAt   DateTime      @map("expires_at")
+  paidAt      DateTime?     @map("paid_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  claim       Claim         @relation(fields: [claimId], references: [id])
+
+  @@index([claimId])
+  @@map("claim_fundings")
 }
 
 model Reminder {

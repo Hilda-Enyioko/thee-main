@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsDateString,
   IsDefined,
+  IsEmail,
   IsEnum,
   IsIn,
   IsInt,
@@ -49,12 +50,6 @@ export class RepairShopDto {
   @IsString() @MinLength(2) @MaxLength(120) name!: string;
   @IsString() @MinLength(5) @MaxLength(300) address!: string;
 }
-
-export class FundClaimDto {
-  @IsMoney() amount!: string;
-  @IsString() @MinLength(4) @MaxLength(100) reference!: string;
-}
-
 export class PayClaimDto {
   @IsString() @MaxLength(300) receiptPublicId!: string;
   @IsString() @MinLength(4) @MaxLength(100) reference!: string;
@@ -68,4 +63,15 @@ export class ClaimListQueryDto {
   @IsOptional() @IsEnum(KeyMode) mode?: KeyMode;
   @IsOptional() @IsUUID() cursor?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 20;
+}
+
+export class PreparePayeeDto {
+  @Matches(/^\d{3,6}$/) bankCode!: string;
+  @IsOptional() @IsEmail() shopEmail?: string;
+  @IsOptional() @Matches(/^\d{10}$/) shopAccountNumber?: string;
+  @IsOptional() @IsString() @MaxLength(120) shopAccountName?: string;
+}
+export class ReleasePayoutDto {
+  @Equals(true) payeeVerified!: boolean;
+  @IsOptional() @IsBoolean() repairConfirmed?: boolean;
 }

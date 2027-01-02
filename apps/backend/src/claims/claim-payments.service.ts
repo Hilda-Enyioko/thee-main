@@ -16,7 +16,7 @@ import { UploadsService } from '../uploads/uploads.service';
 import { ClaimNotifier } from './claim-notifier';
 import { toClaimView } from './claim.views';
 import { ClaimsService } from './claims.service';
-import type { FundClaimDto, PayClaimDto, RepairShopDto } from './dto/claim.dto';
+import type { PayClaimDto, RepairShopDto } from './dto/claim.dto';
 
 const RECEIPT = (id: string) => `claims/${id}/receipt`;
 type Posting = { type: LedgerTxnType; reference: string; lines: Line[] };
@@ -31,33 +31,6 @@ export class ClaimPaymentsService {
     private readonly notifier: ClaimNotifier,
     private readonly claims: ClaimsService,
   ) {}
-
-  async fund(a: StaffPrincipal, id: string, dto: FundClaimDto) {
-    const c = await this.load(id, ['APPROVED']);
-    const amount = this.approved(c);
-    if (!amount.equals(dto.amount)) {
-      throw new BadRequestException(`Expected exactly ${amount.toFixed(2)}`);
-    }
-    const row = await this.transition(
-      a,
-      c,
-      { status: 'FUNDED', fundingRef: dto.reference, fundedAt: new Date() },
-      {
-        type: 'CLAIM_FUNDED',
-        reference: `claimfund:${dto.reference}`,
-        lines: [
-          { account: 'CASH', amount },
-          { account: 'CLAIMS_HELD', partyId: id, amount: amount.neg() },
-        ],
-      },
-    );
-    await this.notifier.notify(
-      row,
-      ['provider'],
-      `We have received the funds for claim ${row.number}.`,
-    );
-    return toClaimView(row);
-  }
 
   async redirect(a: StaffPrincipal, id: string, dto: RepairShopDto) {
     const c = await this.load(id, ['APPROVED', 'FUNDED']);

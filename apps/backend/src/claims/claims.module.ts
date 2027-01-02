@@ -13,6 +13,7 @@ import {
 import { ClaimsProcessor } from './claims.processor';
 import { ClaimCheckService } from './claim-check.service';
 import { LedgerModule } from '../ledger/ledger.module';
+import { BachsModule } from '../payments/bachs/bachs.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { LedgerModule } from '../ledger/ledger.module';
     UploadsModule,
     NotificationsModule,
     LedgerModule,
+    BachsModule,
   ],
   controllers: [
     DistributorClaimsController,

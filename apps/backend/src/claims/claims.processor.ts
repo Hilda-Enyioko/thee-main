@@ -4,6 +4,7 @@ import { Job, Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClaimCheckService } from './claim-check.service';
 import { ClaimNotifier } from './claim-notifier';
+import { ClaimPayoutService } from './money/claim-payout.service';
 import { CLAIMS_QUEUE } from './claims.service';
 
 @Processor(CLAIMS_QUEUE, { concurrency: 1 })
@@ -13,6 +14,7 @@ export class ClaimsProcessor extends WorkerHost implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly checks: ClaimCheckService,
     private readonly notifier: ClaimNotifier,
+    private readonly money: ClaimPayoutService,
   ) {
     super();
   }
@@ -76,5 +78,6 @@ export class ClaimsProcessor extends WorkerHost implements OnModuleInit {
         );
       }
     }
+    await this.money.sweep();
   }
 }
